@@ -1,0 +1,1973 @@
+﻿<!DOCTYPE html>
+<html lang="az" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Verilənlər Bazalarında Məxfi Məlumatların Anonimləşdirilməsi və Maskalanması — privacy-lab.az</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter & JetBrains Mono -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Phosphor Icons -->
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    },
+                    colors: {
+                        obsidian: {
+                            950: '#070b14',
+                            900: '#0d1424',
+                            850: '#121b2f',
+                            800: '#17223b',
+                            700: '#223152',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        body {
+            background-color: #070b14;
+            color: #e2e8f0;
+            overflow-x: hidden;
+        }
+        ::-webkit-scrollbar {
+            width: 7px;
+            height: 7px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #070b14;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #223152;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #22d3ee;
+        }
+        .glass-card {
+            background: rgba(13, 20, 36, 0.84);
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
+            border: 1px solid rgba(34, 211, 238, 0.14);
+        }
+        .glass-card-hover {
+            transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .glass-card-hover:hover {
+            border-color: rgba(34, 211, 238, 0.42);
+            transform: translateY(-2px);
+            box-shadow: 0 14px 32px -12px rgba(6, 182, 212, 0.22);
+        }
+        .slide-panel {
+            display: none;
+            animation: slideFadeIn 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+        .slide-panel.active {
+            display: block;
+        }
+        @keyframes slideFadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        @keyframes dashFlow {
+            to { stroke-dashoffset: -24; }
+        }
+        .animate-flow {
+            stroke-dasharray: 6 6;
+            animation: dashFlow 1.2s linear infinite;
+        }
+        input[type="range"] {
+            accent-color: #22d3ee;
+        }
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+        @media print {
+            header, footer, .no-print { display: none !important; }
+            body { background: #fff !important; color: #000 !important; }
+            .slide-panel { display: block !important; page-break-after: always; }
+        }
+    </style>
+</head>
+<body class="font-sans antialiased min-h-screen flex flex-col selection:bg-cyan-500/30 selection:text-cyan-200">
+
+    <!-- Bildiriş Toast Konteyneri -->
+    <div id="toast-container" class="fixed bottom-16 right-5 z-50 flex flex-col gap-2 pointer-events-none no-print"></div>
+
+    <!-- =========================================================================
+         ÜST NAVİQASİYA VƏ MÜSTƏQİL DOMEN İDARƏETMƏ PANELİ (privacy-lab.az)
+    ========================================================================== -->
+    <header class="sticky top-0 z-40 bg-obsidian-950/92 backdrop-blur-md border-b border-slate-800/80">
+        <!-- İrəliləyiş Zolağı -->
+        <div class="w-full h-1 bg-slate-900">
+            <div id="slide-progress-bar" class="h-full bg-gradient-to-r from-cyan-400 via-emerald-400 to-indigo-500 transition-all duration-300" style="width: 16.66%"></div>
+        </div>
+
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex items-center justify-between h-16 gap-3">
+                <!-- Müstəqil Brend & Domen Nişanı -->
+                <div class="flex items-center gap-3 shrink-0 cursor-pointer" onclick="goToSlide(0)">
+                    <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-cyan-400 via-teal-400 to-emerald-500 flex items-center justify-center text-obsidian-950 shadow-lg shadow-cyan-500/20">
+                        <i class="ph-bold ph-shield-check text-xl"></i>
+                    </div>
+                    <div>
+                        <div class="flex items-center gap-2">
+                            <span class="font-extrabold text-sm sm:text-base text-white tracking-tight">privacy-lab<span class="text-cyan-400">.az</span></span>
+                            <span class="hidden sm:inline-flex items-center gap-1 px-2 py-0.5 text-[10px] font-mono rounded-full bg-emerald-500/10 text-emerald-300 border border-emerald-500/30">
+                                <i class="ph-fill ph-lock-simple"></i> https://privacy-lab.az
+                            </span>
+                        </div>
+                        <p class="text-[11px] text-slate-400 hidden md:block">Enterprise Data Security & Anonymization Suite</p>
+                    </div>
+                </div>
+
+                <!-- Slayd Tabları (Desktop - 6 Slayd) -->
+                <nav class="hidden xl:flex items-center gap-1 bg-obsidian-900/90 p-1 rounded-xl border border-slate-800">
+                    <button onclick="goToSlide(0)" id="nav-tab-0" class="nav-tab px-2.5 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer bg-cyan-500/15 text-cyan-300 border border-cyan-500/30">
+                        01. Arxitektura
+                    </button>
+                    <button onclick="goToSlide(1)" id="nav-tab-1" class="nav-tab px-2.5 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer text-slate-400 hover:text-white">
+                        02. Nəzəriyyə & Kripto
+                    </button>
+                    <button onclick="goToSlide(2)" id="nav-tab-2" class="nav-tab px-2.5 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer text-slate-400 hover:text-white">
+                        03. Bank & PCI-DSS
+                    </button>
+                    <button onclick="goToSlide(3)" id="nav-tab-3" class="nav-tab px-2.5 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer text-slate-400 hover:text-white">
+                        04. Səhiyyə & Linkage
+                    </button>
+                    <button onclick="goToSlide(4)" id="nav-tab-4" class="nav-tab px-2.5 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer text-slate-400 hover:text-white">
+                        05. DP & Sintetik Data
+                    </button>
+                    <button onclick="goToSlide(5)" id="nav-tab-5" class="nav-tab px-2.5 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer text-slate-400 hover:text-white">
+                        06. Enterprise Prod
+                    </button>
+                </nav>
+
+                <!-- Sağ Tərəf: Fullscreen, Sayğac və İrəli/Geri -->
+                <div class="flex items-center gap-2">
+                    <button onclick="toggleFullScreen()" class="p-2 rounded-lg bg-obsidian-900 hover:bg-slate-800 text-slate-300 border border-slate-800 transition cursor-pointer" title="Tam Ekran Təqdimat Rejimi">
+                        <i id="fullscreen-icon" class="ph-bold ph-arrows-out"></i>
+                    </button>
+                    <span id="slide-counter" class="font-mono text-xs text-slate-300 bg-obsidian-900 px-2.5 py-1.5 rounded-lg border border-slate-800">1 / 6</span>
+                    <button onclick="prevSlide()" id="btn-prev-top" class="p-2 rounded-lg bg-obsidian-900 hover:bg-slate-800 text-slate-300 border border-slate-800 disabled:opacity-40 transition cursor-pointer" title="Əvvəlki slayd (←)">
+                        <i class="ph-bold ph-caret-left"></i>
+                    </button>
+                    <button onclick="nextSlide()" id="btn-next-top" class="px-3 py-2 rounded-lg bg-cyan-500 hover:bg-cyan-400 text-obsidian-950 font-bold text-xs flex items-center gap-1 transition cursor-pointer shadow-md shadow-cyan-500/20" title="Növbəti slayd (→)">
+                        <span class="hidden sm:inline">Növbəti</span>
+                        <i class="ph-bold ph-caret-right"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Mobil / Planşet Üçün Sürüşdürülən Slayd Seçici -->
+            <div class="flex xl:hidden items-center gap-1.5 overflow-x-auto pb-2.5 no-scrollbar text-xs">
+                <button onclick="goToSlide(0)" id="mnav-tab-0" class="mnav-tab shrink-0 px-3 py-1 rounded-lg bg-cyan-500/20 text-cyan-300 border border-cyan-500/30 font-semibold">01. Arxitektura</button>
+                <button onclick="goToSlide(1)" id="mnav-tab-1" class="mnav-tab shrink-0 px-3 py-1 rounded-lg bg-obsidian-900 text-slate-400 border border-slate-800">02. Nəzəriyyə & Kripto</button>
+                <button onclick="goToSlide(2)" id="mnav-tab-2" class="mnav-tab shrink-0 px-3 py-1 rounded-lg bg-obsidian-900 text-slate-400 border border-slate-800">03. Bank & PCI-DSS</button>
+                <button onclick="goToSlide(3)" id="mnav-tab-3" class="mnav-tab shrink-0 px-3 py-1 rounded-lg bg-obsidian-900 text-slate-400 border border-slate-800">04. Səhiyyə & Linkage</button>
+                <button onclick="goToSlide(4)" id="mnav-tab-4" class="mnav-tab shrink-0 px-3 py-1 rounded-lg bg-obsidian-900 text-slate-400 border border-slate-800">05. DP & Sintetik</button>
+                <button onclick="goToSlide(5)" id="mnav-tab-5" class="mnav-tab shrink-0 px-3 py-1 rounded-lg bg-obsidian-900 text-slate-400 border border-slate-800">06. Enterprise Prod</button>
+            </div>
+        </div>
+    </header>
+
+    <!-- =========================================================================
+         ƏSAS TƏQDİMAT VƏ SİMULYASİYA KONTEYNERİ (6 SLAYD)
+    ========================================================================== -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
+
+        <!-- =====================================================================
+             SLAYD 1: GİRİŞ, TƏHLÜKƏ MƏNZƏRƏSİ & DATA PRIVACY LIFECYCLE ARXİTEKTURASI
+        ====================================================================== -->
+        <section id="slide-0" class="slide-panel active space-y-6">
+            <div class="glass-card rounded-3xl p-6 sm:p-8 relative overflow-hidden">
+                <div class="absolute -top-24 -right-24 w-80 h-80 bg-cyan-500/10 rounded-full blur-3xl pointer-events-none"></div>
+                <div class="absolute -bottom-24 -left-24 w-80 h-80 bg-emerald-500/10 rounded-full blur-3xl pointer-events-none"></div>
+
+                <div class="relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+                    <div class="lg:col-span-8 space-y-4">
+                        <div class="inline-flex flex-wrap items-center gap-2 px-3 py-1 rounded-full bg-cyan-500/10 border border-cyan-500/30 text-cyan-300 text-xs font-mono">
+                            <i class="ph-fill ph-shield-star"></i>
+                            <span>SLAYD 01 • PRIVACY-LAB.AZ ENTERPRISE TƏQDİMAT</span>
+                        </div>
+                        <h1 class="text-2xl sm:text-4xl font-extrabold text-white tracking-tight leading-tight">
+                            Verilənlər Bazalarında Məxfi Məlumatların <span class="text-transparent bg-clip-text bg-gradient-to-r from-cyan-400 via-emerald-400 to-teal-300">Anonimləşdirilməsi və Maskalanması</span>
+                        </h1>
+                        <p class="text-slate-300 text-sm sm:text-base leading-relaxed">
+                            Korporativ verilənlər bazalarında saxlanılan şəxsi identifikasiya məlumatlarının (<b>PII</b>), tibbi qeydlərin (<b>PHI</b>) və ödəniş kartı məlumatlarının (<b>PCI-DSS</b>) həm daxili əməkdaşlardan, həm test mühitlərindən, həm də xarici re-identifikasiya hücumlarından qorunmasının dərin nəzəri və praktiki arxitekturası.
+                        </p>
+                        <div class="flex flex-wrap gap-3 pt-1">
+                            <button onclick="goToSlide(2)" class="px-4 py-2.5 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-obsidian-950 font-bold text-xs sm:text-sm flex items-center gap-2 transition cursor-pointer shadow-lg shadow-cyan-500/20">
+                                <i class="ph-bold ph-bank text-lg"></i> Bank & PCI-DSS Lab
+                            </button>
+                            <button onclick="goToSlide(3)" class="px-4 py-2.5 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/30 font-bold text-xs sm:text-sm flex items-center gap-2 transition cursor-pointer">
+                                <i class="ph-bold ph-heartbeat text-lg"></i> Səhiyyə & Linkage Hücum Lab
+                            </button>
+                            <button onclick="goToSlide(4)" class="px-4 py-2.5 rounded-xl bg-purple-500/15 hover:bg-purple-500/25 text-purple-300 border border-purple-500/30 font-bold text-xs sm:text-sm flex items-center gap-2 transition cursor-pointer">
+                                <i class="ph-bold ph-function text-lg"></i> Differential Privacy
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Sağ Tərəf: 3 İcraçı Təhlükəsizlik Sütunu -->
+                    <div class="lg:col-span-4 space-y-3">
+                        <div class="p-4 rounded-2xl bg-obsidian-950/85 border border-slate-800 flex items-start gap-3">
+                            <div class="p-2.5 rounded-xl bg-rose-500/10 text-rose-400 shrink-0">
+                                <i class="ph-bold ph-warning-octagon text-xl"></i>
+                            </div>
+                            <div>
+                                <div class="text-xs font-bold text-white">Təhlükə Mənzərəsi (Threat Landscape)</div>
+                                <p class="text-[11px] text-slate-400 mt-0.5">Məlumat sızmalarının 68%-i birbaşa istehsalat bazasından deyil, maskalanmamış <b>QA/Staging backup</b>-larından və daxili imtiyaz sui-istifadəsindən baş verir.</p>
+                            </div>
+                        </div>
+
+                        <div class="p-4 rounded-2xl bg-obsidian-950/85 border border-slate-800 flex items-start gap-3">
+                            <div class="p-2.5 rounded-xl bg-cyan-500/10 text-cyan-400 shrink-0">
+                                <i class="ph-bold ph-scales text-xl"></i>
+                            </div>
+                            <div>
+                                <div class="text-xs font-bold text-white">Normativ Tələblər (GDPR • ISO 27701 • PCI-DSS)</div>
+                                <p class="text-[11px] text-slate-400 mt-0.5">Azərbaycan Respublikasının "Fərdi məlumatlar haqqında" Qanunu, GDPR Maddə 25 (<i>Privacy by Design</i>) və PCI-DSS Tələb 3.4.</p>
+                            </div>
+                        </div>
+
+                        <div class="p-4 rounded-2xl bg-obsidian-950/85 border border-slate-800 flex items-start gap-3">
+                            <div class="p-2.5 rounded-xl bg-emerald-500/10 text-emerald-400 shrink-0">
+                                <i class="ph-bold ph-detective text-xl"></i>
+                            </div>
+                            <div>
+                                <div class="text-xs font-bold text-white">Privacy vs. Utility Balansı</div>
+                                <p class="text-[11px] text-slate-400 mt-0.5">Məlumatı tam silmək təhlükəsizdir, amma analitikanı öldürür. Məqsəd: <b>0% re-identifikasiya riski</b> ilə <b>95%+ statistik dəqiqlik</b> qorumaqdır.</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- İnteraktiv 5-Mərhələli Data Privacy Lifecycle SVG Diaqramı -->
+            <div class="glass-card rounded-3xl p-6 space-y-4">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-800 pb-3">
+                    <div>
+                        <h2 class="text-base sm:text-lg font-bold text-white flex items-center gap-2">
+                            <i class="ph-bold ph-flow-arrow text-cyan-400"></i>
+                            End-to-End Data Privacy Lifecycle Arxitekturası (İnteraktiv)
+                        </h2>
+                        <p class="text-xs text-slate-400 mt-0.5">Hər bir mərhələyə klikləyərək onun texniki mexanizmini, uyğunluq standartlarını və hücum vektorlarına qarşı müdafiəsini görün.</p>
+                    </div>
+                    <span id="arch-active-badge" class="px-3 py-1 rounded-full bg-cyan-500/15 text-cyan-300 border border-cyan-500/30 font-mono text-xs">Mərhələ 01: Ingest & Production DB</span>
+                </div>
+
+                <!-- SVG Diaqram -->
+                <div class="w-full overflow-x-auto py-2">
+                    <svg viewBox="0 0 1020 265" class="w-full min-w-[820px] h-auto select-none">
+                        <defs>
+                            <marker id="arr-cyan" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+                                <path d="M0,0 L8,4 L0,8 Z" fill="#22d3ee" />
+                            </marker>
+                            <marker id="arr-amber" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+                                <path d="M0,0 L8,4 L0,8 Z" fill="#fbbf24" />
+                            </marker>
+                            <marker id="arr-emerald" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+                                <path d="M0,0 L8,4 L0,8 Z" fill="#34d399" />
+                            </marker>
+                        </defs>
+
+                        <!-- Axın Xətləri -->
+                        <path d="M 185 130 L 235 130" fill="none" stroke="#22d3ee" stroke-width="2.5" class="animate-flow" marker-end="url(#arr-cyan)" />
+                        <path d="M 415 130 C 455 130, 455 55, 505 55" fill="none" stroke="#22d3ee" stroke-width="2.5" class="animate-flow" marker-end="url(#arr-cyan)" />
+                        <path d="M 415 130 C 455 130, 455 205, 505 205" fill="none" stroke="#34d399" stroke-width="2.5" class="animate-flow" marker-end="url(#arr-emerald)" />
+                        <path d="M 735 55 L 795 55" fill="none" stroke="#22d3ee" stroke-width="2.5" class="animate-flow" marker-end="url(#arr-cyan)" />
+                        <path d="M 735 205 L 795 205" fill="none" stroke="#34d399" stroke-width="2.5" class="animate-flow" marker-end="url(#arr-emerald)" />
+
+                        <!-- STAGE 1: Ingest & Production DB -->
+                        <g onclick="selectLifecycleNode('ingest')" class="cursor-pointer">
+                            <rect id="svg-node-ingest" x="15" y="75" width="170" height="110" rx="16" fill="#121b2f" stroke="#22d3ee" stroke-width="2.5" />
+                            <text x="100" y="103" text-anchor="middle" fill="#22d3ee" font-family="JetBrains Mono" font-size="10" font-weight="bold">01 • INGEST</text>
+                            <text x="100" y="125" text-anchor="middle" fill="#ffffff" font-family="Inter" font-size="13" font-weight="bold">Production OLTP</text>
+                            <text x="100" y="145" text-anchor="middle" fill="#94a3b8" font-family="Inter" font-size="10">Xam PII, PHI, Kartlar</text>
+                            <text x="100" y="165" text-anchor="middle" fill="#64748b" font-family="JetBrains Mono" font-size="9">[TDE + TLS + RLS]</text>
+                        </g>
+
+                        <!-- STAGE 2: PII Discovery & Classification -->
+                        <g onclick="selectLifecycleNode('discovery')" class="cursor-pointer">
+                            <rect id="svg-node-discovery" x="240" y="75" width="175" height="110" rx="16" fill="#121b2f" stroke="#334155" stroke-width="2" />
+                            <text x="327" y="103" text-anchor="middle" fill="#fbbf24" font-family="JetBrains Mono" font-size="10" font-weight="bold">02 • DISCOVERY</text>
+                            <text x="327" y="125" text-anchor="middle" fill="#ffffff" font-family="Inter" font-size="13" font-weight="bold">PII Kəşfi & Təsnifat</text>
+                            <text x="327" y="145" text-anchor="middle" fill="#94a3b8" font-family="Inter" font-size="10">Regex + NLP Skaneri</text>
+                            <text x="327" y="165" text-anchor="middle" fill="#fbbf24" font-family="JetBrains Mono" font-size="9">[Direct vs Quasi-ID]</text>
+                        </g>
+
+                        <!-- STAGE 3: Dynamic & Static Masking -->
+                        <g onclick="selectLifecycleNode('masking')" class="cursor-pointer">
+                            <rect id="svg-node-masking" x="510" y="15" width="225" height="85" rx="14" fill="#121b2f" stroke="#334155" stroke-width="2" />
+                            <text x="622" y="39" text-anchor="middle" fill="#38bdf8" font-family="JetBrains Mono" font-size="10" font-weight="bold">03A • MASKING LAYER</text>
+                            <text x="622" y="60" text-anchor="middle" fill="#ffffff" font-family="Inter" font-size="13" font-weight="bold">Dinamik & Statik Maskalanma</text>
+                            <text x="622" y="80" text-anchor="middle" fill="#94a3b8" font-family="JetBrains Mono" font-size="10">SQL VIEW • SDM ETL • FPE</text>
+                        </g>
+
+                        <!-- STAGE 4: Anonymization & Token Vault -->
+                        <g onclick="selectLifecycleNode('anonymization')" class="cursor-pointer">
+                            <rect id="svg-node-anonymization" x="510" y="160" width="225" height="85" rx="14" fill="#121b2f" stroke="#334155" stroke-width="2" />
+                            <text x="622" y="184" text-anchor="middle" fill="#34d399" font-family="JetBrains Mono" font-size="10" font-weight="bold">03B • ANONYMIZATION ENGINE</text>
+                            <text x="622" y="205" text-anchor="middle" fill="#ffffff" font-family="Inter" font-size="13" font-weight="bold">Anonimləşdirmə & Token Vault</text>
+                            <text x="622" y="225" text-anchor="middle" fill="#94a3b8" font-family="JetBrains Mono" font-size="10">k-Anonymity • l-Diversity • DP</text>
+                        </g>
+
+                        <!-- STAGE 5A: Operational Consumers -->
+                        <g onclick="selectLifecycleNode('ops_consumers')" class="cursor-pointer">
+                            <rect id="svg-node-ops_consumers" x="800" y="15" width="205" height="85" rx="14" fill="#0d1424" stroke="#334155" stroke-width="2" />
+                            <text x="902" y="39" text-anchor="middle" fill="#38bdf8" font-family="JetBrains Mono" font-size="10" font-weight="bold">04A • ƏMƏLİYYAT MÜHİTİ</text>
+                            <text x="902" y="60" text-anchor="middle" fill="#e2e8f0" font-family="Inter" font-size="12.5" font-weight="bold">Call Center, Dev/QA & Ödəniş</text>
+                            <text x="902" y="80" text-anchor="middle" fill="#38bdf8" font-family="JetBrains Mono" font-size="10">4169 **** **** 4412</text>
+                        </g>
+
+                        <!-- STAGE 5B: Analytics & ML Consumers -->
+                        <g onclick="selectLifecycleNode('ml_consumers')" class="cursor-pointer">
+                            <rect id="svg-node-ml_consumers" x="800" y="160" width="205" height="85" rx="14" fill="#0d1424" stroke="#334155" stroke-width="2" />
+                            <text x="902" y="184" text-anchor="middle" fill="#34d399" font-family="JetBrains Mono" font-size="10" font-weight="bold">04B • ANALİTİKA & AI/ML</text>
+                            <text x="902" y="205" text-anchor="middle" fill="#e2e8f0" font-family="Inter" font-size="12.5" font-weight="bold">Data Warehouse & Elmi Data</text>
+                            <text x="902" y="225" text-anchor="middle" fill="#34d399" font-family="JetBrains Mono" font-size="10">k ≥ 5 | l ≥ 2 | ε-DP Aktiv</text>
+                        </g>
+                    </svg>
+                </div>
+
+                <!-- Seçilmiş Mərhələnin Dərin Texniki İzah Paneli -->
+                <div id="lifecycle-detail-box" class="p-4 sm:p-5 rounded-2xl bg-obsidian-950/95 border border-cyan-500/30 grid grid-cols-1 lg:grid-cols-12 gap-4 items-center">
+                    <div class="lg:col-span-8 space-y-1.5">
+                        <div class="text-xs font-mono font-bold text-cyan-400">01 • INGEST & PRODUCTION VERİLƏNLƏR BAZASI (OLTP)</div>
+                        <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">
+                            Məlumatların ilkin daxil olduğu istehsalat bazasında (PostgreSQL, Oracle, MS SQL) bütün həssas sütunlar disk səviyyəsində <b>TDE (Transparent Data Encryption)</b> və şəbəkə səviyyəsində <b>TLS 1.3</b> ilə şifrələnir. Sətir səviyyəsində giriş nəzarəti (<b>Row-Level Security - RLS</b>) tətbiq olunur və heç bir proqramçıya və ya BI alətinə birbaşa <code>SELECT *</code> icazəsi verilmir.
+                        </p>
+                    </div>
+                    <div class="lg:col-span-4 p-3 rounded-xl bg-obsidian-900 border border-slate-800 font-mono text-[11px] space-y-1">
+                        <div class="text-slate-400">Standart: <span class="text-white font-bold">PCI-DSS 3.4 / ISO 27001</span></div>
+                        <div class="text-slate-400">Hücum Vektoru: <span class="text-rose-400 font-bold">SQLi, Credential Theft</span></div>
+                        <div class="text-slate-400">Müdafiə: <span class="text-emerald-400 font-bold">Zero-Trust RBAC + pgAudit</span></div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- =====================================================================
+             SLAYD 2: DƏRİN NƏZƏRİYYƏ, TƏSNİFAT & KRİPTOQRAFİK ÜSULLAR EXPLORER
+        ====================================================================== -->
+        <section id="slide-1" class="slide-panel space-y-6">
+            <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-2 border-b border-slate-800 pb-4">
+                <div>
+                    <span class="text-xs font-mono font-bold uppercase tracking-wider text-cyan-400">SLAYD 02 • KONSEPTUAL BAZA VƏ KRİPTOQRAFİK MEXANİZMLƏR</span>
+                    <h2 class="text-xl sm:text-2xl font-bold text-white mt-1">Maskalanma, Pseudonimizasiya, Tokenizasiya və Anonimləşdirmə</h2>
+                </div>
+                <p class="text-xs text-slate-400 max-w-md">4 əsas yanaşmanın dərin müqayisəsi, atribut təsnifatı və canlı kriptoqrafik transformasiya simulyatoru.</p>
+            </div>
+
+            <!-- 4-lü Müqayisə Cədvəli -->
+            <div class="glass-card rounded-2xl overflow-hidden">
+                <div class="p-4 border-b border-slate-800 flex flex-wrap items-center justify-between gap-2 bg-obsidian-950/60">
+                    <h3 class="text-sm font-bold text-white">4 Əsas Məxfilik Texnologiyasının Müqayisə Matrisi</h3>
+                    <span class="text-[11px] font-mono text-cyan-400">GDPR Maddə 4(5), Recital 26 & NIST SP 800-188</span>
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse text-xs">
+                        <thead>
+                            <tr class="bg-obsidian-950 text-slate-300 border-b border-slate-800">
+                                <th class="p-3 font-bold">Meyar</th>
+                                <th class="p-3 font-bold text-cyan-400">Maskalanma (DDM / SDM)</th>
+                                <th class="p-3 font-bold text-amber-400">Pseudonimizasiya</th>
+                                <th class="p-3 font-bold text-indigo-400">Tokenizasiya (Vault / FPE)</th>
+                                <th class="p-3 font-bold text-emerald-400">Anonimləşdirmə</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-slate-800/80 text-slate-300">
+                            <tr class="hover:bg-slate-800/30">
+                                <td class="p-3 font-semibold text-white">Geri Qaytarılma</td>
+                                <td class="p-3">DDM-də baza dəyişmir; SDM-də geri dönməzdir.</td>
+                                <td class="p-3"><span class="px-2 py-0.5 rounded bg-amber-500/15 text-amber-300 font-semibold">Bəli</span> (Gizli açar / Salt ilə)</td>
+                                <td class="p-3"><span class="px-2 py-0.5 rounded bg-indigo-500/15 text-indigo-300 font-semibold">Bəli</span> (Yalnız Token Vault ilə)</td>
+                                <td class="p-3"><span class="px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-300 font-semibold">Xeyr</span> (Riyazi geri dönməz)</td>
+                            </tr>
+                            <tr class="hover:bg-slate-800/30">
+                                <td class="p-3 font-semibold text-white">Format Qorunması</td>
+                                <td class="p-3">Tam qorunur (<code>4169 **** 1234</code>).</td>
+                                <td class="p-3">Adətən uzun hex hash-ə çevrilir.</td>
+                                <td class="p-3">FPE ilə 100% format qorunur.</td>
+                                <td class="p-3">Intervala çevrilir (<code>30–39</code>).</td>
+                            </tr>
+                            <tr class="hover:bg-slate-800/30">
+                                <td class="p-3 font-semibold text-white">GDPR Hüquqi Statusu</td>
+                                <td class="p-3">Fərdi məlumat sayılır.</td>
+                                <td class="p-3">Fərdi məlumat sayılır (əlavə qoruma).</td>
+                                <td class="p-3">Vault-dan kənarda PCI-DSS yükünü azaldır.</td>
+                                <td class="p-3"><b>GDPR-dan azaddır</b> (fərdi məlumat deyil).</td>
+                            </tr>
+                            <tr class="hover:bg-slate-800/30">
+                                <td class="p-3 font-semibold text-white">Əsas Tətbiq Sahəsi</td>
+                                <td class="p-3">Call-center, QA/Dev test bazaları.</td>
+                                <td class="p-3">Klinik tədqiqatlar, təhlükəsizlik logları.</td>
+                                <td class="p-3">Bank kartları, ödəniş şlüzləri, FİN.</td>
+                                <td class="p-3">BI analitika, AI/ML təlimi, açıq statistika.</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Alt Grid: Sol = Identifier Classifier | Sağ = Canlı Kriptoqrafik & Maskalanma Explorer -->
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+                <!-- Sol 6 Sütun: Identifier Classifier -->
+                <div class="lg:col-span-6 glass-card rounded-2xl p-5 space-y-4">
+                    <div class="flex items-center justify-between gap-2">
+                        <div>
+                            <h3 class="text-sm sm:text-base font-bold text-white flex items-center gap-2">
+                                <i class="ph-bold ph-tag text-cyan-400"></i>
+                                Atribut Təsnifatçısı (Sütunlara Klikləyin)
+                            </h3>
+                            <p class="text-[11px] text-slate-400 mt-0.5">Baza sütunlarının risk kateqoriyasını və tətbiq olunmalı metodu yoxlayın.</p>
+                        </div>
+                        <span id="id-class-badge" class="px-2.5 py-1 rounded-full bg-slate-800 text-slate-300 font-mono text-[11px]">Sütun seçin</span>
+                    </div>
+
+                    <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                        <button onclick="classifyField('fin')" class="p-2.5 rounded-xl bg-obsidian-950 border border-slate-800 hover:border-rose-500/60 text-left transition cursor-pointer">
+                            <div class="text-[10px] font-mono text-slate-500">CHAR(7)</div>
+                            <div class="font-bold text-xs text-white">fin_kod</div>
+                            <div class="text-[11px] font-mono text-rose-400">6AB81KL</div>
+                        </button>
+                        <button onclick="classifyField('dob')" class="p-2.5 rounded-xl bg-obsidian-950 border border-slate-800 hover:border-amber-500/60 text-left transition cursor-pointer">
+                            <div class="text-[10px] font-mono text-slate-500">DATE</div>
+                            <div class="font-bold text-xs text-white">dogum_tarixi</div>
+                            <div class="text-[11px] font-mono text-amber-400">14.05.1994</div>
+                        </button>
+                        <button onclick="classifyField('zip')" class="p-2.5 rounded-xl bg-obsidian-950 border border-slate-800 hover:border-amber-500/60 text-left transition cursor-pointer">
+                            <div class="text-[10px] font-mono text-slate-500">VARCHAR</div>
+                            <div class="font-bold text-xs text-white">poct_indeksi</div>
+                            <div class="text-[11px] font-mono text-amber-400">AZ1025</div>
+                        </button>
+                        <button onclick="classifyField('ip')" class="p-2.5 rounded-xl bg-obsidian-950 border border-slate-800 hover:border-amber-500/60 text-left transition cursor-pointer">
+                            <div class="text-[10px] font-mono text-slate-500">INET</div>
+                            <div class="font-bold text-xs text-white">ip_unvani</div>
+                            <div class="text-[11px] font-mono text-amber-400">185.43.190.12</div>
+                        </button>
+                        <button onclick="classifyField('salary')" class="p-2.5 rounded-xl bg-obsidian-950 border border-slate-800 hover:border-purple-500/60 text-left transition cursor-pointer">
+                            <div class="text-[10px] font-mono text-slate-500">NUMERIC</div>
+                            <div class="font-bold text-xs text-white">emek_haqqi</div>
+                            <div class="text-[11px] font-mono text-purple-400">3,250.00 ₼</div>
+                        </button>
+                        <button onclick="classifyField('diagnosis')" class="p-2.5 rounded-xl bg-obsidian-950 border border-slate-800 hover:border-purple-500/60 text-left transition cursor-pointer">
+                            <div class="text-[10px] font-mono text-slate-500">VARCHAR</div>
+                            <div class="font-bold text-xs text-white">tibbi_diaqnoz</div>
+                            <div class="text-[11px] font-mono text-purple-400">Hipertoniya</div>
+                        </button>
+                    </div>
+
+                    <div id="id-class-explanation" class="p-3.5 rounded-xl bg-obsidian-950 border border-slate-800 text-xs text-slate-300 leading-relaxed">
+                        <span class="text-cyan-400 font-bold">Qeyd:</span> Ad və FİN silinsə belə, <b>Poçt indeksi + Doğum tarixi + Cins</b> kombinasiyası əhalinin <b>87%-ni</b> unikal olaraq tanıdır. Detallı təhlil üçün yuxarıdakı sahələrdən birinə klikləyin.
+                    </div>
+                </div>
+
+                <!-- Sağ 6 Sütun: Canlı Kriptoqrafik & Maskalanma Transformasiya Labı -->
+                <div class="lg:col-span-6 glass-card rounded-2xl p-5 space-y-4">
+                    <div>
+                        <h3 class="text-sm sm:text-base font-bold text-white flex items-center gap-2">
+                            <i class="ph-bold ph-cpu text-emerald-400"></i>
+                            Canlı Maskalanma & Kriptoqrafiya Transformatoru
+                        </h3>
+                        <p class="text-[11px] text-slate-400 mt-0.5">İstənilən məxfi dəyər daxil edin və 5 fərqli texnikanın nəticəsini real vaxtda görün.</p>
+                    </div>
+
+                    <div class="flex flex-col sm:flex-row gap-2">
+                        <input type="text" id="crypto-live-input" value="4169738819204412" oninput="runCryptoLab()" placeholder="Məs: 4169738819204412 və ya 6AB81KL" class="flex-1 bg-obsidian-950 border border-slate-700 rounded-xl px-3 py-2 font-mono text-xs text-white focus:outline-none focus:border-cyan-400">
+                        <div class="flex gap-1.5">
+                            <button onclick="setCryptoSample('4169738819204412')" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-[11px] font-mono text-cyan-300 cursor-pointer">Kart PAN</button>
+                            <button onclick="setCryptoSample('6AB81KL')" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-[11px] font-mono text-amber-300 cursor-pointer">FİN Kod</button>
+                            <button onclick="setCryptoSample('elvin.m@bank.az')" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-[11px] font-mono text-emerald-300 cursor-pointer">E-poçt</button>
+                        </div>
+                    </div>
+
+                    <div id="crypto-live-outputs" class="space-y-2 font-mono text-[11px]">
+                        <!-- JS ilə doldurulur -->
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- =====================================================================
+             SLAYD 3: REAL TƏTBİQ #1 — BANK, FINTECH & PCI-DSS SİMULYASİYASI
+        ====================================================================== -->
+        <section id="slide-2" class="slide-panel space-y-6">
+            <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-2 border-b border-slate-800 pb-4">
+                <div>
+                    <span class="text-xs font-mono font-bold uppercase tracking-wider text-cyan-400">SLAYD 03 • REAL TƏTBİQ SİMULYASİYASI #1</span>
+                    <h2 class="text-xl sm:text-2xl font-bold text-white mt-1">Bank & FinTech Core Sistemində Dinamik Maskalanma, Token Vault & SIEM</h2>
+                </div>
+                <p class="text-xs text-slate-400 max-w-md">4 fərqli bank rolu arasında keçid edərək IBAN, Kart PAN, CVV və FİN sahələrinin necə qorunduğunu və SIEM audit izini test edin.</p>
+            </div>
+
+            <!-- 4 Rol Seçici Kart -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                <button onclick="setBankRole('admin')" id="bank-role-admin" class="bank-role-btn p-4 rounded-2xl border-2 border-rose-500/70 bg-rose-500/10 text-left transition cursor-pointer">
+                    <div class="flex items-center justify-between">
+                        <span class="text-[10px] font-mono font-bold text-rose-400">ROL 01 • UNMASKED</span>
+                        <i class="ph-bold ph-crown text-rose-400 text-lg"></i>
+                    </div>
+                    <div class="font-bold text-sm text-white mt-1">Super Admin (Tam Giriş)</div>
+                    <p class="text-[11px] text-slate-400 mt-1">Bütün maliyyə sütunları xam görünür. Hər sorğu yüksək riskli SIEM alert yaradır.</p>
+                </button>
+
+                <button onclick="setBankRole('support')" id="bank-role-support" class="bank-role-btn p-4 rounded-2xl border border-slate-800 bg-obsidian-900 hover:border-cyan-500/50 text-left transition cursor-pointer">
+                    <div class="flex items-center justify-between">
+                        <span class="text-[10px] font-mono font-bold text-cyan-400">ROL 02 • DDM</span>
+                        <i class="ph-bold ph-headset text-cyan-400 text-lg"></i>
+                    </div>
+                    <div class="font-bold text-sm text-white mt-1">Call Center Operatoru</div>
+                    <p class="text-[11px] text-slate-400 mt-1">Dinamik Maskalanma: Ad, FİN, Kart PAN, IBAN və Balans qismən gizlədilir.</p>
+                </button>
+
+                <button onclick="setBankRole('gateway')" id="bank-role-gateway" class="bank-role-btn p-4 rounded-2xl border border-slate-800 bg-obsidian-900 hover:border-amber-500/50 text-left transition cursor-pointer">
+                    <div class="flex items-center justify-between">
+                        <span class="text-[10px] font-mono font-bold text-amber-400">ROL 03 • PCI-DSS VAULT</span>
+                        <i class="ph-bold ph-credit-card text-amber-400 text-lg"></i>
+                    </div>
+                    <div class="font-bold text-sm text-white mt-1">Payment Gateway (FPE)</div>
+                    <p class="text-[11px] text-slate-400 mt-1">Kart nömrəsi Token Vault və FPE-yə çevrilir; CVV tam silinir; FİN SHA-256 hash olur.</p>
+                </button>
+
+                <button onclick="setBankRole('qa')" id="bank-role-qa" class="bank-role-btn p-4 rounded-2xl border border-slate-800 bg-obsidian-900 hover:border-emerald-500/50 text-left transition cursor-pointer">
+                    <div class="flex items-center justify-between">
+                        <span class="text-[10px] font-mono font-bold text-emerald-400">ROL 04 • SDM ETL</span>
+                        <i class="ph-bold ph-bug-beetle text-emerald-400 text-lg"></i>
+                    </div>
+                    <div class="font-bold text-sm text-white mt-1">QA / Staging Test Bazası</div>
+                    <p class="text-[11px] text-slate-400 mt-1">Statik Maskalanma: Deterministik saxta adlar, Luhn-uyğun test kartları və saxta IBAN.</p>
+                </button>
+            </div>
+
+            <!-- Canlı Bank Cədvəli -->
+            <div class="glass-card rounded-2xl overflow-hidden">
+                <div class="p-4 border-b border-slate-800 flex flex-wrap items-center justify-between gap-2 bg-obsidian-950/60">
+                    <div class="flex items-center gap-2">
+                        <i class="ph-bold ph-database text-cyan-400"></i>
+                        <span class="font-bold text-xs sm:text-sm text-white font-mono">core_banking.accounts</span>
+                        <span id="bank-view-badge" class="px-2.5 py-0.5 rounded-md bg-rose-500/15 text-rose-300 border border-rose-500/30 font-mono text-[11px]">Birbaşa Cədvəl Girişi (Admin)</span>
+                    </div>
+                    <div class="flex flex-wrap gap-2">
+                        <button onclick="simulateUnauthorizedQuery()" class="px-3 py-1.5 rounded-lg bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 border border-rose-500/30 text-xs font-semibold flex items-center gap-1.5 transition cursor-pointer">
+                            <i class="ph-bold ph-prohibit"></i> İcazəsiz SELECT * Cəhdi Et
+                        </button>
+                        <button onclick="simulateSingleCustomerLookup()" class="px-3 py-1.5 rounded-lg bg-cyan-500/15 hover:bg-cyan-500/25 text-cyan-300 border border-cyan-500/30 text-xs font-semibold flex items-center gap-1.5 transition cursor-pointer">
+                            <i class="ph-bold ph-magnifying-glass"></i> Müştəri Sorğusu İcra Et
+                        </button>
+                    </div>
+                </div>
+
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse text-xs">
+                        <thead>
+                            <tr class="bg-obsidian-950 text-slate-400 border-b border-slate-800 font-mono text-[11px]">
+                                <th class="p-3">Müştəri ID</th>
+                                <th class="p-3">Ad Soyad</th>
+                                <th class="p-3">FİN Kod</th>
+                                <th class="p-3">Kart Nömrəsi (PAN)</th>
+                                <th class="p-3">CVV</th>
+                                <th class="p-3">IBAN Hesab</th>
+                                <th class="p-3">Balans</th>
+                            </tr>
+                        </thead>
+                        <tbody id="bank-table-body" class="divide-y divide-slate-800/80 font-mono text-[11.5px]">
+                            <!-- JS ilə doldurulur -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Alt Blok: PostgreSQL DDL/VIEW Kodu + Canlı SIEM Audit Log -->
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+                <div class="lg:col-span-7 glass-card rounded-2xl p-4 sm:p-5 flex flex-col justify-between">
+                    <div>
+                        <div class="flex items-center justify-between pb-3 border-b border-slate-800">
+                            <div class="flex items-center gap-2">
+                                <i class="ph-bold ph-code text-cyan-400 text-lg"></i>
+                                <span class="font-bold text-xs sm:text-sm text-white">PostgreSQL DDL / VIEW Kodu (<span id="bank-sql-title" class="text-cyan-400 font-mono">Admin Policy</span>)</span>
+                            </div>
+                            <button onclick="copyBankSQL()" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs text-cyan-300 border border-slate-700 flex items-center gap-1 transition cursor-pointer">
+                                <i class="ph ph-copy"></i> SQL Kopyala
+                            </button>
+                        </div>
+                        <pre id="bank-sql-code" class="mt-3 p-3.5 rounded-xl bg-obsidian-950 border border-slate-800/90 font-mono text-[11px] text-emerald-300 overflow-x-auto leading-relaxed whitespace-pre"></pre>
+                    </div>
+                </div>
+
+                <div class="lg:col-span-5 glass-card rounded-2xl p-4 sm:p-5 flex flex-col">
+                    <div class="flex items-center justify-between pb-3 border-b border-slate-800">
+                        <div class="flex items-center gap-2">
+                            <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+                            <span class="font-bold text-xs sm:text-sm text-white">SIEM Security Audit Log (Real-Time)</span>
+                        </div>
+                        <button onclick="clearAuditLogs()" class="text-[11px] font-mono text-slate-400 hover:text-white cursor-pointer">Təmizlə</button>
+                    </div>
+                    <div id="bank-audit-terminal" class="mt-3 flex-1 bg-obsidian-950 border border-slate-800 rounded-xl p-3 font-mono text-[11px] space-y-2 max-h-60 overflow-y-auto">
+                        <!-- JS ilə doldurulur -->
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- =====================================================================
+             SLAYD 4: REAL TƏTBİQ #2 — SƏHİYYƏ, BIG DATA & LINKAGE ATTACK LAB
+        ====================================================================== -->
+        <section id="slide-3" class="slide-panel space-y-6">
+            <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3 border-b border-slate-800 pb-4">
+                <div>
+                    <span class="text-xs font-mono font-bold uppercase tracking-wider text-emerald-400">SLAYD 04 • REAL TƏTBİQ SİMULYASİYASI #2</span>
+                    <h2 class="text-xl sm:text-2xl font-bold text-white mt-1">Səhiyyə (E-Təbib) Bazasının Anonimləşdirilməsi və Linkage Attack Laboratoriyası</h2>
+                </div>
+                <div class="flex flex-wrap gap-2">
+                    <button onclick="setHealthPreset('raw')" class="px-3 py-1.5 rounded-lg bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 border border-rose-500/30 text-xs font-semibold transition cursor-pointer">
+                        <i class="ph-bold ph-warning"></i> Xam Baza (Həssas)
+                    </button>
+                    <button onclick="setHealthPreset('naive')" class="px-3 py-1.5 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border border-amber-500/30 text-xs font-semibold transition cursor-pointer">
+                        <i class="ph-bold ph-mask-sad"></i> Sadəcə Adı Sil (Zəif!)
+                    </button>
+                    <button onclick="setHealthPreset('protected')" class="px-3 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-obsidian-950 text-xs font-bold transition shadow-md shadow-emerald-500/20 cursor-pointer">
+                        <i class="ph-bold ph-shield-check"></i> Tam Anonim (k=3, l≥2)
+                    </button>
+                </div>
+            </div>
+
+            <!-- 4 KPI Kartı -->
+            <div class="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
+                <div class="glass-card rounded-2xl p-4">
+                    <div class="text-[11px] text-slate-400 flex items-center justify-between">
+                        <span>Re-identifikasiya Riski</span>
+                        <i class="ph-bold ph-detective text-rose-400 text-base"></i>
+                    </div>
+                    <div class="mt-1.5 flex items-baseline justify-between">
+                        <span id="h-kpi-risk" class="text-2xl font-mono font-bold text-rose-400">85.7%</span>
+                        <span id="h-kpi-unique" class="text-[11px] font-mono text-rose-300">12/14 ifşa riski</span>
+                    </div>
+                </div>
+
+                <div class="glass-card rounded-2xl p-4">
+                    <div class="text-[11px] text-slate-400 flex items-center justify-between">
+                        <span>k-Anonymity Statusu</span>
+                        <i class="ph-bold ph-users-three text-cyan-400 text-base"></i>
+                    </div>
+                    <div class="mt-1.5 flex items-baseline justify-between">
+                        <span id="h-kpi-kstatus" class="text-base sm:text-lg font-bold text-rose-400">Pozulub (min k=1)</span>
+                        <span id="h-kpi-rows" class="text-[11px] font-mono text-slate-400">14/14 sətir</span>
+                    </div>
+                </div>
+
+                <div class="glass-card rounded-2xl p-4">
+                    <div class="text-[11px] text-slate-400 flex items-center justify-between">
+                        <span>l-Diversity (Diaqnoz)</span>
+                        <i class="ph-bold ph-heartbeat text-amber-400 text-base"></i>
+                    </div>
+                    <div class="mt-1.5 flex items-baseline justify-between">
+                        <span id="h-kpi-lstatus" class="text-base sm:text-lg font-bold text-amber-400">Homogeneity Riski</span>
+                        <span id="h-kpi-lcount" class="text-[11px] font-mono text-slate-400">l = 1 qrup var</span>
+                    </div>
+                </div>
+
+                <div class="glass-card rounded-2xl p-4">
+                    <div class="text-[11px] text-slate-400 flex items-center justify-between">
+                        <span>Analitik Dəqiqlik (Utility)</span>
+                        <i class="ph-bold ph-chart-bar text-emerald-400 text-base"></i>
+                    </div>
+                    <div class="mt-1.5 flex items-baseline justify-between">
+                        <span id="h-kpi-utility" class="text-2xl font-mono font-bold text-emerald-400">100.0%</span>
+                        <span id="h-kpi-avgcost" class="text-[11px] font-mono text-slate-400">Orta: 1,410 ₼</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 5 Parametrli İnteraktiv İdarəetmə Paneli -->
+            <div class="glass-card rounded-2xl p-4 sm:p-5">
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+                    <div class="p-3 rounded-xl bg-obsidian-950/90 border border-slate-800 space-y-2">
+                        <label class="text-[11px] font-bold text-cyan-400 uppercase font-mono block">1. Direct Identifiers</label>
+                        <select id="h-direct-mode" onchange="updateHealthLab()" class="w-full bg-obsidian-900 border border-slate-700 rounded-lg p-2 text-xs text-white">
+                            <option value="show">Açıq Göstər (Ad + FİN)</option>
+                            <option value="hash">SHA-256 Psevdonim</option>
+                            <option value="redact">Tam Sil (REDACTED)</option>
+                        </select>
+                        <p class="text-[10px] text-slate-400">Ad və FİN kodun maskalanması.</p>
+                    </div>
+
+                    <div class="p-3 rounded-xl bg-obsidian-950/90 border border-slate-800 space-y-2">
+                        <label class="text-[11px] font-bold text-amber-400 uppercase font-mono block">2. Yaş Generalization</label>
+                        <select id="h-age-mode" onchange="updateHealthLab()" class="w-full bg-obsidian-900 border border-slate-700 rounded-lg p-2 text-xs text-white">
+                            <option value="exact">Dəqiq Yaş (məs. 34)</option>
+                            <option value="5yr">5 İllik İnterval (30–34)</option>
+                            <option value="10yr">10 İllik İnterval (30–39)</option>
+                        </select>
+                        <p class="text-[10px] text-slate-400">Yaş sütununu intervallara bölür.</p>
+                    </div>
+
+                    <div class="p-3 rounded-xl bg-obsidian-950/90 border border-slate-800 space-y-2">
+                        <label class="text-[11px] font-bold text-amber-400 uppercase font-mono block">3. Məkan Generalization</label>
+                        <select id="h-loc-mode" onchange="updateHealthLab()" class="w-full bg-obsidian-900 border border-slate-700 rounded-lg p-2 text-xs text-white">
+                            <option value="district">Dəqiq Rayon (Yasamal, Şəki)</option>
+                            <option value="region">Region (Bakı Şəhəri / Bölgələr)</option>
+                            <option value="country">Ölkə (Azərbaycan)</option>
+                        </select>
+                        <p class="text-[10px] text-slate-400">Coğrafi detalı ümumiləşdirir.</p>
+                    </div>
+
+                    <div class="p-3 rounded-xl bg-obsidian-950/90 border border-slate-800 space-y-2">
+                        <div class="flex items-center justify-between">
+                            <label class="text-[11px] font-bold text-emerald-400 uppercase font-mono">4. k-Anonymity</label>
+                            <span id="h-k-badge" class="font-mono text-xs font-bold text-emerald-300 bg-emerald-500/15 px-2 py-0.5 rounded">k = 1</span>
+                        </div>
+                        <input type="range" id="h-k-slider" min="1" max="6" value="1" oninput="updateHealthLab()" class="w-full h-1.5 bg-slate-800 rounded-lg cursor-pointer">
+                        <label class="flex items-center gap-2 text-[11px] text-slate-300 cursor-pointer pt-0.5">
+                            <input type="checkbox" id="h-suppress" onchange="updateHealthLab()" class="rounded accent-emerald-400">
+                            <span><b>Suppression:</b> k-dan kiçikləri gizlət</span>
+                        </label>
+                    </div>
+
+                    <div class="p-3 rounded-xl bg-obsidian-950/90 border border-slate-800 space-y-2">
+                        <div class="flex items-center justify-between">
+                            <label class="text-[11px] font-bold text-purple-400 uppercase font-mono">5. Laplace Noise</label>
+                            <span id="h-noise-badge" class="font-mono text-xs font-bold text-purple-300 bg-purple-500/15 px-2 py-0.5 rounded">±0%</span>
+                        </div>
+                        <input type="range" id="h-noise-slider" min="0" max="25" step="5" value="0" oninput="updateHealthLab()" class="w-full h-1.5 bg-slate-800 rounded-lg cursor-pointer">
+                        <label class="flex items-center gap-2 text-[11px] text-slate-300 cursor-pointer pt-0.5">
+                            <input type="checkbox" id="h-ldiv-enforce" onchange="updateHealthLab()" class="rounded accent-purple-400">
+                            <span><b>l-Diversity (l≥2)</b> məcburi et</span>
+                        </label>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Cədvəl + Linkage Attack & Utility Qrafiki -->
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+                <div class="lg:col-span-7 glass-card rounded-2xl overflow-hidden flex flex-col">
+                    <div class="p-3.5 border-b border-slate-800 flex flex-wrap items-center justify-between gap-2 bg-obsidian-950/60">
+                        <span class="font-bold text-xs text-white font-mono">etabib_db.clinical_records (14 Pasiyent)</span>
+                        <div class="flex items-center gap-2 text-[10px] font-mono">
+                            <span class="px-2 py-0.5 rounded bg-amber-500/15 text-amber-300 border border-amber-500/30">QI = Quasi-Identifier</span>
+                            <span class="px-2 py-0.5 rounded bg-rose-500/15 text-rose-300 border border-rose-500/30">İfşa Riski</span>
+                        </div>
+                    </div>
+                    <div class="overflow-x-auto flex-1">
+                        <table class="w-full text-left border-collapse text-xs">
+                            <thead>
+                                <tr class="bg-obsidian-950 text-slate-400 border-b border-slate-800 font-mono text-[10px]">
+                                    <th class="p-2.5">Pasiyent</th>
+                                    <th class="p-2.5 text-amber-300">Yaş (QI)</th>
+                                    <th class="p-2.5 text-amber-300">Rayon (QI)</th>
+                                    <th class="p-2.5 text-amber-300">Cins (QI)</th>
+                                    <th class="p-2.5">Diaqnoz</th>
+                                    <th class="p-2.5">Xərc</th>
+                                    <th class="p-2.5 text-right">Qrup (k|l)</th>
+                                </tr>
+                            </thead>
+                            <tbody id="health-table-body" class="divide-y divide-slate-800/80 text-[11px]">
+                                <!-- JS ilə doldurulur -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div class="lg:col-span-5 space-y-5">
+                    <!-- Linkage Attack Paneli -->
+                    <div class="glass-card rounded-2xl p-4 sm:p-5 border border-rose-500/30 space-y-3">
+                        <div class="flex items-center justify-between gap-2">
+                            <div>
+                                <span class="text-[10px] font-mono font-bold text-rose-400 uppercase">Çarpaz Birləşdirmə Hücumu</span>
+                                <h3 class="text-sm font-bold text-white">Linkage Attack (Açıq Seçici Reyestri ilə JOIN)</h3>
+                            </div>
+                            <button onclick="runHealthLinkageAttack()" class="px-3.5 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-bold text-xs flex items-center gap-1.5 shadow-lg shadow-rose-600/25 transition cursor-pointer shrink-0">
+                                <i class="ph-bold ph-crosshair"></i> Hücumu Başlat
+                            </button>
+                        </div>
+                        <p class="text-[11px] text-slate-300 leading-relaxed">
+                            Hücumçu tibbi cədvəli xarici <b>"Açıq Əhali / Seçici Reyestri"</b> ilə <code class="text-amber-300">Yaş + Rayon + Cins</code> üzərindən birləşdirərək konkret şəxsin gizli diaqnozunu tapmağa çalışır.
+                        </p>
+                        <div id="health-linkage-result" class="p-3 rounded-xl bg-obsidian-950 border border-slate-800 text-[11px] text-slate-300 space-y-1.5">
+                            <div class="flex items-center justify-between font-mono">
+                                <span class="text-slate-400">Hücum Statusu:</span>
+                                <span class="text-slate-300">Test gözlənilir...</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Canlı SVG Statistik Utility Qrafiki -->
+                    <div class="glass-card rounded-2xl p-4 sm:p-5 space-y-3">
+                        <div class="flex items-center justify-between">
+                            <div>
+                                <h3 class="text-xs sm:text-sm font-bold text-white">Statistik Utility: Regionlar üzrə Orta Xərc</h3>
+                                <p class="text-[10px] text-slate-400">Orijinal (Cyan) vs. Anonimləşdirilmiş (Emerald)</p>
+                            </div>
+                            <span id="svg-utility-badge" class="font-mono text-xs font-bold text-emerald-400">100% Dəqiq</span>
+                        </div>
+                        <div id="health-utility-chart" class="w-full pt-1"></div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- =====================================================================
+             SLAYD 5: RİYAZİ MODELLƏR — DIFFERENTIAL PRIVACY (ε) & SYNTHETIC DATA
+        ====================================================================== -->
+        <section id="slide-4" class="slide-panel space-y-6">
+            <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-2 border-b border-slate-800 pb-4">
+                <div>
+                    <span class="text-xs font-mono font-bold uppercase tracking-wider text-purple-400">SLAYD 05 • MÜASİR MƏXFİLİK RİYAZİYYATI VƏ AI</span>
+                    <h2 class="text-xl sm:text-2xl font-bold text-white mt-1">Differential Privacy (ε) və Sintetik Verilənlərin (Synthetic Data) Generasiyası</h2>
+                </div>
+                <p class="text-xs text-slate-400 max-w-md">Sorğu səviyyəsində Laplace səs kalibrləməsi və real verilənlərlə sintetik verilənlərin statistik paylanma müqayisəsi.</p>
+            </div>
+
+            <!-- 4 Riyazi Model Kartı -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                <div class="glass-card rounded-2xl p-4 glass-card-hover space-y-2">
+                    <div class="flex items-center justify-between">
+                        <span class="px-2 py-0.5 rounded bg-cyan-500/15 text-cyan-300 font-mono text-[11px] font-bold">k-Anonymity</span>
+                        <span class="text-[10px] font-mono text-slate-500">1998 • Sweeney</span>
+                    </div>
+                    <p class="text-xs text-slate-300 leading-relaxed">
+                        Hər <i>Quasi-Identifier</i> qrupunda ən azı <b>k</b> nəfər olur. Şəxs ən azı <code class="text-cyan-300">k-1</code> digər şəxsdən fərqlənmir.
+                    </p>
+                    <div class="text-[11px] text-rose-300 bg-rose-500/10 border border-rose-500/20 p-2 rounded-lg">
+                        <b>Zəifliyi:</b> Homogeneity və Background Knowledge hücumlarına açıqdır.
+                    </div>
+                </div>
+
+                <div class="glass-card rounded-2xl p-4 glass-card-hover space-y-2">
+                    <div class="flex items-center justify-between">
+                        <span class="px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-300 font-mono text-[11px] font-bold">l-Diversity</span>
+                        <span class="text-[10px] font-mono text-slate-500">2006 • Cornell</span>
+                    </div>
+                    <p class="text-xs text-slate-300 leading-relaxed">
+                        Hər ekvivalentlik qrupunda həssas atributun (diaqnoz, maaş) ən azı <b>l</b> fərqli dəyəri olmalıdır.
+                    </p>
+                    <div class="text-[11px] text-emerald-300 bg-emerald-500/10 border border-emerald-500/20 p-2 rounded-lg">
+                        <b>Həlli:</b> Qrupdakı hamının eyni xəstəliyə sahib olması riskini aradan qaldırır.
+                    </div>
+                </div>
+
+                <div class="glass-card rounded-2xl p-4 glass-card-hover space-y-2">
+                    <div class="flex items-center justify-between">
+                        <span class="px-2 py-0.5 rounded bg-amber-500/15 text-amber-300 font-mono text-[11px] font-bold">t-Closeness</span>
+                        <span class="text-[10px] font-mono text-slate-500">2007 • Purdue</span>
+                    </div>
+                    <p class="text-xs text-slate-300 leading-relaxed">
+                        Hər qrupdakı həssas atributun paylanması ilə ümumi bazadakı paylanma arasındakı məsafə <b>t</b> həddini aşmamalıdır.
+                    </p>
+                    <div class="text-[11px] text-amber-300 bg-amber-500/10 border border-amber-500/20 p-2 rounded-lg">
+                        <b>Həlli:</b> Semantik oxşarlıq və <i>Skewness</i> hücumlarını bloklayır.
+                    </div>
+                </div>
+
+                <div class="glass-card rounded-2xl p-4 glass-card-hover space-y-2">
+                    <div class="flex items-center justify-between">
+                        <span class="px-2 py-0.5 rounded bg-purple-500/15 text-purple-300 font-mono text-[11px] font-bold">Differential Privacy</span>
+                        <span class="text-[10px] font-mono text-slate-500">2006 • Dwork</span>
+                    </div>
+                    <p class="text-xs text-slate-300 leading-relaxed">
+                        Sorğu nəticələrinə riyazi kalibrlənmiş səs (<b>Laplace / Gaussian Noise</b>) əlavə edərək tək bir fərdin bazada olub-olmamasını gizlədir.
+                    </p>
+                    <div class="text-[11px] text-purple-300 bg-purple-500/10 border border-purple-500/20 p-2 rounded-lg">
+                        <b>Formula:</b> <code class="font-mono">Pr[M(D1) ∈ S] ≤ e^ε · Pr[M(D2) ∈ S]</code>
+                    </div>
+                </div>
+            </div>
+
+            <!-- İnteraktiv Differential Privacy Lab + Synthetic Data Paylanma Qrafiki -->
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+                <!-- Sol 6 Sütun: Differential Privacy Epsilon Simulyatoru -->
+                <div class="lg:col-span-6 glass-card rounded-2xl p-5 space-y-4">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-mono font-bold text-purple-400">LAPLACE MECHANISM SIMULATOR</span>
+                        <span id="dp-eps-badge" class="px-2.5 py-0.5 rounded bg-purple-500/15 text-purple-300 font-mono text-xs font-bold">ε = 1.0</span>
+                    </div>
+                    <h3 class="text-base font-bold text-white">Epsilon (ε) Məxfilik Büdcəsi və Aqreqat Sorğu Simulyatoru</h3>
+                    <p class="text-xs text-slate-300 leading-relaxed">
+                        Analitik iki aqreqat sorğu icra edir: <b>AVG(salary)</b> (Real: <code class="text-cyan-300">2,840.00 ₼</code>) və <b>COUNT(*) WHERE salary &gt; 5000</b> (Real: <code class="text-cyan-300">42 nəfər</code>). <b>ε</b> dəyərini dəyişərək səs miqdarını müşahidə edin.
+                    </p>
+
+                    <div class="space-y-1.5">
+                        <input type="range" id="dp-eps-slider" min="0.1" max="5.0" step="0.1" value="1.0" oninput="runDPSimulation()" class="w-full h-2 bg-slate-800 rounded-lg cursor-pointer">
+                        <div class="flex justify-between text-[10px] font-mono text-slate-400">
+                            <span>ε=0.1 (Maksimum Məxfilik)</span>
+                            <span>ε=1.0 (Standart)</span>
+                            <span>ε=5.0 (Maksimum Dəqiqlik)</span>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+                        <div class="p-3.5 rounded-xl bg-obsidian-950 border border-slate-800">
+                            <div class="text-[10px] text-slate-400 font-mono">SELECT AVG(salary)</div>
+                            <div id="dp-val-output" class="text-lg font-mono font-bold text-purple-300 mt-0.5">2,854.20 ₼</div>
+                            <div id="dp-delta-output" class="text-[10px] font-mono text-slate-400 mt-0.5">Laplace səs: +14.20 ₼</div>
+                        </div>
+                        <div class="p-3.5 rounded-xl bg-obsidian-950 border border-slate-800">
+                            <div class="text-[10px] text-slate-400 font-mono">SELECT COUNT(*) VIP</div>
+                            <div id="dp-count-output" class="text-lg font-mono font-bold text-cyan-300 mt-0.5">43 nəfər</div>
+                            <div id="dp-level-output" class="text-[10px] font-bold text-emerald-400 mt-0.5">Balanslı Qoruma</div>
+                        </div>
+                    </div>
+
+                    <button onclick="runDPSimulation()" class="w-full py-2 px-3 rounded-xl bg-purple-500/20 hover:bg-purple-500/30 text-purple-200 border border-purple-500/30 text-xs font-semibold flex items-center justify-center gap-2 transition cursor-pointer">
+                        <i class="ph-bold ph-arrows-clockwise"></i> Yeni Laplace Səs Nümunəsi Çək (Query Execution)
+                    </button>
+                </div>
+
+                <!-- Sağ 6 Sütun: Real vs Anonim vs Sintetik Data Paylanması (SVG Histogram) -->
+                <div class="lg:col-span-6 glass-card rounded-2xl p-5 flex flex-col justify-between space-y-4">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <div>
+                            <h3 class="text-base font-bold text-white">Real vs. Anonim vs. Sintetik Data Paylanması</h3>
+                            <p class="text-[11px] text-slate-400">Yaş qrupları üzrə müştəri paylanmasının qorunması (CTGAN / TVAE yanaşması)</p>
+                        </div>
+                        <button onclick="regenerateSyntheticBars()" class="px-2.5 py-1 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/30 text-[11px] font-mono cursor-pointer">
+                            <i class="ph ph-sparkle"></i> Sintetik Yenilə
+                        </button>
+                    </div>
+
+                    <div id="synthetic-chart-container" class="w-full bg-obsidian-950/90 border border-slate-800 rounded-xl p-4">
+                        <!-- JS ilə dinamik SVG paylanma qrafiki -->
+                    </div>
+
+                    <div class="p-3 rounded-xl bg-emerald-950/25 border border-emerald-500/20 text-[11px] text-slate-300 leading-relaxed">
+                        <b class="text-emerald-400">Niyə Sintetik Data?</b> Generativ modellər (CTGAN, Diffusion) real bazanın statistik korrelyasiyalarını öyrənir, lakin <b>heç bir real şəxsə 1-ə-1 uyğun gəlməyən</b> tamamilə yeni süni sətirlər yaradır. Nəticədə re-identifikasiya riski riyazi olaraq <b>0%</b> olur.
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- =====================================================================
+             SLAYD 6: ENTERPRISE ARXİTEKTURA, PERFORMANS & PRODUCTION CHECKLIST
+        ====================================================================== -->
+        <section id="slide-5" class="slide-panel space-y-6">
+            <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-2 border-b border-slate-800 pb-4">
+                <div>
+                    <span class="text-xs font-mono font-bold uppercase tracking-wider text-emerald-400">SLAYD 06 • ENTERPRISE DEPLOYMENT VƏ İSTEHSALAT STANDARTLARI</span>
+                    <h2 class="text-xl sm:text-2xl font-bold text-white mt-1">İstehsalat (Production) Memarlığı, Performans və Yoxlama Siyahısı</h2>
+                </div>
+                <button onclick="window.print()" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-white border border-slate-700 text-xs font-semibold flex items-center gap-2 transition cursor-pointer no-print">
+                    <i class="ph-bold ph-printer"></i> Təqdimatı Çap Et / PDF Saxla
+                </button>
+            </div>
+
+            <!-- 3 Deployment Yanaşmasının Müqayisəsi -->
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div class="glass-card rounded-2xl p-5 space-y-2.5 border-t-2 border-t-cyan-400">
+                    <div class="flex items-center justify-between">
+                        <span class="font-bold text-sm text-white">1. Native DB View & Masking</span>
+                        <span class="px-2 py-0.5 rounded bg-cyan-500/15 text-cyan-300 font-mono text-[10px]">Gecikmə: &lt; 2 ms</span>
+                    </div>
+                    <p class="text-xs text-slate-300 leading-relaxed">
+                        PostgreSQL <code>VIEW</code>, <code>pgcrypto</code> və ya Oracle Data Redaction vasitəsilə birbaşa baza mühərrikində icra olunur.
+                    </p>
+                    <div class="text-[11px] text-slate-400 pt-1 border-t border-slate-800">
+                        <b class="text-emerald-400">+ Üstünlük:</b> Ən sürətli performans, əlavə server tələb etmir.<br>
+                        <b class="text-rose-400">- Çatışmazlıq:</b> Hər baza növü üçün ayrı SQL yazılmalıdır.
+                    </div>
+                </div>
+
+                <div class="glass-card rounded-2xl p-5 space-y-2.5 border-t-2 border-t-amber-400">
+                    <div class="flex items-center justify-between">
+                        <span class="font-bold text-sm text-white">2. Database Security Proxy</span>
+                        <span class="px-2 py-0.5 rounded bg-amber-500/15 text-amber-300 font-mono text-[10px]">Gecikmə: 3–8 ms</span>
+                    </div>
+                    <p class="text-xs text-slate-300 leading-relaxed">
+                        Tətbiq ilə baza arasında dayanan şəbəkə proxy-si (məs. Apache ShardingSphere) SQL trafiki real vaxtda dəyişdirir.
+                    </p>
+                    <div class="text-[11px] text-slate-400 pt-1 border-t border-slate-800">
+                        <b class="text-emerald-400">+ Üstünlük:</b> Mövcud tətbiq kodunu dəyişmədən tətbiq edilir.<br>
+                        <b class="text-rose-400">- Çatışmazlıq:</b> Yüksək əlçatanlıq (HA) klasteri tələb edir.
+                    </div>
+                </div>
+
+                <div class="glass-card rounded-2xl p-5 space-y-2.5 border-t-2 border-t-emerald-400">
+                    <div class="flex items-center justify-between">
+                        <span class="font-bold text-sm text-white">3. Offline ETL / CI-CD Pipeline</span>
+                        <span class="px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-300 font-mono text-[10px]">Batch / Asinxron</span>
+                    </div>
+                    <p class="text-xs text-slate-300 leading-relaxed">
+                        Airflow / dbt / Python pipeline vasitəsilə gecə saatlarında Prod bazadan QA və Data Warehouse-a təmizlənmiş data axını.
+                    </p>
+                    <div class="text-[11px] text-slate-400 pt-1 border-t border-slate-800">
+                        <b class="text-emerald-400">+ Üstünlük:</b> Ağır <i>k-Anonymity</i> və sintetik data üçün idealdır.<br>
+                        <b class="text-rose-400">- Çatışmazlıq:</b> Real-vaxt əməliyyat sorğuları üçün deyil.
+                    </div>
+                </div>
+            </div>
+
+            <!-- İnteraktiv 8-Bəndlik Production Readiness Checklist -->
+            <div class="glass-card rounded-2xl p-5 sm:p-6 space-y-4">
+                <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 pb-3">
+                    <div>
+                        <h3 class="text-base font-bold text-white flex items-center gap-2">
+                            <i class="ph-bold ph-check-square-offset text-emerald-400"></i>
+                            Enterprise Production Təhlükəsizlik Yoxlama Siyahısı (8 Kritik Qayda)
+                        </h3>
+                        <p class="text-xs text-slate-400 mt-0.5">Real sistemləri istehsalata buraxmazdan əvvəl bütün bəndlərin icra olunduğunu təsdiqləyin:</p>
+                    </div>
+                    <div class="flex items-center gap-3">
+                        <div class="w-32 h-2 bg-slate-800 rounded-full overflow-hidden">
+                            <div id="checklist-progress-bar" class="h-full bg-emerald-400 transition-all duration-300" style="width: 100%"></div>
+                        </div>
+                        <span id="checklist-score-badge" class="px-3 py-1 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 font-mono text-xs font-bold">8 / 8 Hazır</span>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
+                    <label class="p-3 rounded-xl bg-obsidian-950/90 border border-slate-800 hover:border-cyan-500/40 flex items-start gap-3 cursor-pointer transition">
+                        <input type="checkbox" checked onchange="updateChecklistScore()" class="prod-chk mt-0.5 rounded accent-emerald-400">
+                        <div>
+                            <div class="font-bold text-white">1. Referential Integrity (Foreign Key Qorunması)</div>
+                            <p class="text-[11px] text-slate-400 mt-0.5">Eyni FİN/Müştəri ID-si bütün cədvəllərdə (<code>orders</code>, <code>payments</code>) deterministik olaraq eyni tokenə çevrilməlidir.</p>
+                        </div>
+                    </label>
+
+                    <label class="p-3 rounded-xl bg-obsidian-950/90 border border-slate-800 hover:border-cyan-500/40 flex items-start gap-3 cursor-pointer transition">
+                        <input type="checkbox" checked onchange="updateChecklistScore()" class="prod-chk mt-0.5 rounded accent-emerald-400">
+                        <div>
+                            <div class="font-bold text-white">2. Kriptoqrafik Salt + Pepper (HSM / KMS)</div>
+                            <p class="text-[11px] text-slate-400 mt-0.5">Məhdud kombinasiyalı FİN və telefon nömrələri əsla sadə SHA-256 ilə deyil, KMS-də saxlanan unikal <b>Salt</b> ilə hash-lənməlidir.</p>
+                        </div>
+                    </label>
+
+                    <label class="p-3 rounded-xl bg-obsidian-950/90 border border-slate-800 hover:border-cyan-500/40 flex items-start gap-3 cursor-pointer transition">
+                        <input type="checkbox" checked onchange="updateChecklistScore()" class="prod-chk mt-0.5 rounded accent-emerald-400">
+                        <div>
+                            <div class="font-bold text-white">3. Backup, Snapshot və Dump Sanitizasiyası</div>
+                            <p class="text-[11px] text-slate-400 mt-0.5">Prod bazasının backup-ı təcrid olunmuş Staging mühitində SDM-dən keçmədən QA mühitinə köçürülməməlidir.</p>
+                        </div>
+                    </label>
+
+                    <label class="p-3 rounded-xl bg-obsidian-950/90 border border-slate-800 hover:border-cyan-500/40 flex items-start gap-3 cursor-pointer transition">
+                        <input type="checkbox" checked onchange="updateChecklistScore()" class="prod-chk mt-0.5 rounded accent-emerald-400">
+                        <div>
+                            <div class="font-bold text-white">4. Inference / Side-Channel Sorğu Bloklanması</div>
+                            <p class="text-[11px] text-slate-400 mt-0.5">Maskalanmış sütunlarda <code>WHERE salary &gt; 2500</code> və ya <code>ORDER BY</code> kimi yan-kanal sorğuları bloklanmalıdır.</p>
+                        </div>
+                    </label>
+
+                    <label class="p-3 rounded-xl bg-obsidian-950/90 border border-slate-800 hover:border-cyan-500/40 flex items-start gap-3 cursor-pointer transition">
+                        <input type="checkbox" checked onchange="updateChecklistScore()" class="prod-chk mt-0.5 rounded accent-emerald-400">
+                        <div>
+                            <div class="font-bold text-white">5. Application & Error Log Scrubbing</div>
+                            <p class="text-[11px] text-slate-400 mt-0.5">Exception stack-trace, JSON payload və ELK/Splunk loglarında kart nömrəsi və FİN kodlar avtomatik maskalanmalıdır.</p>
+                        </div>
+                    </label>
+
+                    <label class="p-3 rounded-xl bg-obsidian-950/90 border border-slate-800 hover:border-cyan-500/40 flex items-start gap-3 cursor-pointer transition">
+                        <input type="checkbox" checked onchange="updateChecklistScore()" class="prod-chk mt-0.5 rounded accent-emerald-400">
+                        <div>
+                            <div class="font-bold text-white">6. Unmasking Əməliyyatlarının SIEM Auditi</div>
+                            <p class="text-[11px] text-slate-400 mt-0.5">Hər hansı imtiyazlı istifadəçinin maskasız məlumatı oxuması real vaxtda SIEM-ə göndərilməli və anomaliya həyəcanı qurmalıdır.</p>
+                        </div>
+                    </label>
+
+                    <label class="p-3 rounded-xl bg-obsidian-950/90 border border-slate-800 hover:border-cyan-500/40 flex items-start gap-3 cursor-pointer transition">
+                        <input type="checkbox" checked onchange="updateChecklistScore()" class="prod-chk mt-0.5 rounded accent-emerald-400">
+                        <div>
+                            <div class="font-bold text-white">7. Avtomatlaşdırılmış PII Discovery Skaneri</div>
+                            <p class="text-[11px] text-slate-400 mt-0.5">Yeni yaradılan cədvəl və sütunlarda unudulmuş PII sahələrini aşkarlamaq üçün həftəlik avtomatik skan işləməlidir.</p>
+                        </div>
+                    </label>
+
+                    <label class="p-3 rounded-xl bg-obsidian-950/90 border border-slate-800 hover:border-cyan-500/40 flex items-start gap-3 cursor-pointer transition">
+                        <input type="checkbox" checked onchange="updateChecklistScore()" class="prod-chk mt-0.5 rounded accent-emerald-400">
+                        <div>
+                            <div class="font-bold text-white">8. Funksional İndekslər və Performans Testi</div>
+                            <p class="text-[11px] text-slate-400 mt-0.5">Token və ya hash sütunları üzərində B-Tree indekslər qurularaq sorğu gecikməsinin 5ms altında qalması təsdiqlənməlidir.</p>
+                        </div>
+                    </label>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- =========================================================================
+         ALT TƏQDİMAT İDARƏETMƏ PANELİ (FOOTER — privacy-lab.az)
+    ========================================================================== -->
+    <footer class="border-t border-slate-800/80 bg-obsidian-950/95 py-3.5 px-4 sm:px-6 lg:px-8 no-print">
+        <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-3 text-xs">
+            <div class="flex items-center gap-3 text-slate-400">
+                <span class="font-mono text-cyan-400 font-semibold">privacy-lab.az</span>
+                <span class="hidden sm:inline text-slate-600">|</span>
+                <span class="hidden sm:inline">Klaviatura: <kbd class="px-1.5 py-0.5 rounded bg-slate-800 text-slate-200 font-mono text-[10px]">←</kbd> <kbd class="px-1.5 py-0.5 rounded bg-slate-800 text-slate-200 font-mono text-[10px]">→</kbd></span>
+            </div>
+
+            <!-- 6 Slayd Nöqtəsi -->
+            <div class="flex items-center gap-2">
+                <button onclick="goToSlide(0)" id="dot-0" class="slide-dot w-6 h-2 rounded-full bg-cyan-400 transition-all cursor-pointer" title="Slayd 1: Arxitektura"></button>
+                <button onclick="goToSlide(1)" id="dot-1" class="slide-dot w-2 h-2 rounded-full bg-slate-700 hover:bg-slate-500 transition-all cursor-pointer" title="Slayd 2: Nəzəriyyə & Kripto"></button>
+                <button onclick="goToSlide(2)" id="dot-2" class="slide-dot w-2 h-2 rounded-full bg-slate-700 hover:bg-slate-500 transition-all cursor-pointer" title="Slayd 3: Bank & PCI-DSS"></button>
+                <button onclick="goToSlide(3)" id="dot-3" class="slide-dot w-2 h-2 rounded-full bg-slate-700 hover:bg-slate-500 transition-all cursor-pointer" title="Slayd 4: Səhiyyə & Linkage"></button>
+                <button onclick="goToSlide(4)" id="dot-4" class="slide-dot w-2 h-2 rounded-full bg-slate-700 hover:bg-slate-500 transition-all cursor-pointer" title="Slayd 5: DP & Sintetik"></button>
+                <button onclick="goToSlide(5)" id="dot-5" class="slide-dot w-2 h-2 rounded-full bg-slate-700 hover:bg-slate-500 transition-all cursor-pointer" title="Slayd 6: Enterprise Prod"></button>
+            </div>
+
+            <div class="flex items-center gap-2">
+                <button onclick="prevSlide()" id="btn-prev-bot" class="px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-slate-300 border border-slate-800 disabled:opacity-40 transition cursor-pointer">
+                    ← Əvvəlki
+                </button>
+                <button onclick="nextSlide()" id="btn-next-bot" class="px-3.5 py-1.5 rounded-lg bg-cyan-500 hover:bg-cyan-400 text-obsidian-950 font-bold transition cursor-pointer">
+                    Növbəti Slayd →
+                </button>
+            </div>
+        </div>
+    </footer>
+
+    <!-- =========================================================================
+         JAVASCRIPT SİMULYASİYA VƏ TƏQDİMAT MÜHƏRRİKİ
+    ========================================================================== -->
+    <script>
+        /* ---------------------------------------------------------------------
+           1. SLAYD NAVİQASİYASI & FULLSCREEN REJİMİ
+        --------------------------------------------------------------------- */
+        let currentSlide = 0;
+        const totalSlides = 6;
+
+        function goToSlide(index) {
+            if (index < 0 || index >= totalSlides) return;
+            currentSlide = index;
+
+            for (let i = 0; i < totalSlides; i++) {
+                const panel = document.getElementById(`slide-${i}`);
+                const tab = document.getElementById(`nav-tab-${i}`);
+                const mtab = document.getElementById(`mnav-tab-${i}`);
+                const dot = document.getElementById(`dot-${i}`);
+
+                if (i === currentSlide) {
+                    panel.classList.add('active');
+                    if (tab) tab.className = 'nav-tab px-2.5 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer bg-cyan-500/15 text-cyan-300 border border-cyan-500/30';
+                    if (mtab) mtab.className = 'mnav-tab shrink-0 px-3 py-1 rounded-lg bg-cyan-500/20 text-cyan-300 border border-cyan-500/30 font-semibold';
+                    if (dot) dot.className = 'slide-dot w-6 h-2 rounded-full bg-cyan-400 transition-all cursor-pointer';
+                } else {
+                    panel.classList.remove('active');
+                    if (tab) tab.className = 'nav-tab px-2.5 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer text-slate-400 hover:text-white';
+                    if (mtab) mtab.className = 'mnav-tab shrink-0 px-3 py-1 rounded-lg bg-obsidian-900 text-slate-400 border border-slate-800';
+                    if (dot) dot.className = 'slide-dot w-2 h-2 rounded-full bg-slate-700 hover:bg-slate-500 transition-all cursor-pointer';
+                }
+            }
+
+            const progressPct = ((currentSlide + 1) / totalSlides) * 100;
+            document.getElementById('slide-progress-bar').style.width = `${progressPct}%`;
+            document.getElementById('slide-counter').textContent = `${currentSlide + 1} / ${totalSlides}`;
+
+            document.getElementById('btn-prev-top').disabled = currentSlide === 0;
+            document.getElementById('btn-prev-bot').disabled = currentSlide === 0;
+            document.getElementById('btn-next-top').disabled = currentSlide === totalSlides - 1;
+            document.getElementById('btn-next-bot').disabled = currentSlide === totalSlides - 1;
+
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function nextSlide() { if (currentSlide < totalSlides - 1) goToSlide(currentSlide + 1); }
+        function prevSlide() { if (currentSlide > 0) goToSlide(currentSlide - 1); }
+
+        function toggleFullScreen() {
+            const icon = document.getElementById('fullscreen-icon');
+            if (!document.fullscreenElement) {
+                document.documentElement.requestFullscreen().catch(() => {});
+                icon.className = 'ph-bold ph-arrows-in';
+                showToast('Tam ekran təqdimat rejimi aktivdir', 'info');
+            } else {
+                document.exitFullscreen().catch(() => {});
+                icon.className = 'ph-bold ph-arrows-out';
+            }
+        }
+
+        document.addEventListener('keydown', (e) => {
+            if (['INPUT', 'SELECT', 'TEXTAREA'].includes(document.activeElement.tagName)) return;
+            if (e.key === 'ArrowRight') nextSlide();
+            if (e.key === 'ArrowLeft') prevSlide();
+        });
+
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            const colors = {
+                info: 'bg-obsidian-900 border-cyan-500/40 text-cyan-200',
+                success: 'bg-obsidian-900 border-emerald-500/40 text-emerald-200',
+                danger: 'bg-obsidian-900 border-rose-500/40 text-rose-200'
+            };
+            toast.className = `pointer-events-auto px-4 py-2.5 rounded-xl border shadow-xl text-xs font-medium flex items-center gap-2 ${colors[type] || colors.info}`;
+            toast.innerHTML = `<i class="ph-bold ph-shield-check text-base"></i><span>${message}</span>`;
+            container.appendChild(toast);
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                toast.style.transition = 'opacity 0.3s';
+                setTimeout(() => toast.remove(), 300);
+            }, 2600);
+        }
+
+        /* ---------------------------------------------------------------------
+           2. SLAYD 1: LIFECYCLE ARXİTEKTURA SVG İNTERAKTİVLİYİ
+        --------------------------------------------------------------------- */
+        const lifecycleNodes = {
+            ingest: {
+                badge: 'Mərhələ 01: Ingest & Production DB',
+                title: '01 • INGEST & PRODUCTION VERİLƏNLƏR BAZASI (OLTP)',
+                color: 'text-cyan-400',
+                desc: 'Məlumatların ilkin daxil olduğu istehsalat bazasında (PostgreSQL, Oracle, MS SQL) bütün həssas sütunlar disk səviyyəsində TDE (Transparent Data Encryption) və şəbəkə səviyyəsində TLS 1.3 ilə şifrələnir. Sətir səviyyəsində giriş nəzarəti (Row-Level Security) tətbiq olunur.',
+                std: 'PCI-DSS 3.4 / ISO 27001',
+                vec: 'SQLi, Credential Theft',
+                def: 'Zero-Trust RBAC + pgAudit'
+            },
+            discovery: {
+                badge: 'Mərhələ 02: PII Discovery & Classification',
+                title: '02 • AVTOMATLAŞDIRILMIŞ PII KƏŞFİ VƏ METADATA TƏSNİFATI',
+                color: 'text-amber-400',
+                desc: 'Verilənlər bazası kataloqu avtomatik skan edilərək FİN kodlar, kart nömrələri (Luhn yoxlaması), IBAN və tibbi terminlər aşkarlanır. Hər bir sütun Direct Identifier, Quasi-Identifier və ya Sensitive Attribute etiketi ilə işarələnir.',
+                std: 'GDPR Maddə 30 (RoPA)',
+                vec: 'Shadow Data / Unudulmuş Sütunlar',
+                def: 'Regex + NLP Data Catalog Skaneri'
+            },
+            masking: {
+                badge: 'Mərhələ 03A: Dinamik & Statik Maskalanma',
+                title: '03A • DİNAMİK (DDM) VƏ STATİK (SDM) MASKALANMA QATI',
+                color: 'text-sky-400',
+                desc: 'Əməliyyat mühitlərində istifadəçinin roluna görə məlumat real vaxtda SQL VIEW və ya Security Proxy vasitəsilə pərdələnir. Test/QA mühitləri üçün isə istehsalat surəti ETL prosesində birdəfəlik deterministik saxta dəyərlərlə əvəzlənir.',
+                std: 'NIST SP 800-188',
+                vec: 'Insider Threat / QA Sızması',
+                def: 'Role-Based Views & FPE'
+            },
+            anonymization: {
+                badge: 'Mərhələ 03B: Anonimləşdirmə & Token Vault',
+                title: '03B • STATİSTİK ANONİMLƏŞDİRMƏ MÜHƏRRİKİ VƏ TOKEN VAULT',
+                color: 'text-emerald-400',
+                desc: 'Analitik anbara ötürülən məlumatlarda birbaşa identifikatorlar silinir, Quasi-Identifier sahələri ümumiləşdirilir (Generalization) və k-Anonymity, l-Diversity, həmçinin Differential Privacy riyazi təminatları tətbiq olunur.',
+                std: 'GDPR Recital 26 / ISO 27701',
+                vec: 'Linkage & Homogeneity Attack',
+                def: 'k-Anonymity + Laplace Noise'
+            },
+            ops_consumers: {
+                badge: 'Mərhələ 04A: Əməliyyat İstehlakçıları',
+                title: '04A • CALL CENTER, DEV/QA VƏ ÖDƏNİŞ ŞLÜZÜ İSTEHLAKÇILARI',
+                color: 'text-sky-400',
+                desc: 'Müştəri xidmətləri operatoru yalnız müştərini təsdiqləməyə yetəcək minimal maskalanmış məlumatı (4169 **** **** 4412) görür. Proqramçılar isə Luhn-uyğun sintetik test kartları ilə təhlükəsiz kod yazırlar.',
+                std: 'Principle of Least Privilege',
+                vec: 'Ekran Görüntüsü / Daxili Oğurluq',
+                def: 'Minimal Ekspozisiya + Watermark'
+            },
+            ml_consumers: {
+                badge: 'Mərhələ 04B: BI Analitika & AI/ML',
+                title: '04B • DATA WAREHOUSE, AI/ML MODELLƏRİ VƏ AÇIQ STATİSTİKA',
+                color: 'text-emerald-400',
+                desc: 'Anonimləşdirilmiş və ya sintetik generasiya olunmuş məlumat dəstləri üzərində maşın öyrənməsi (ML) modelləri qurulur və dövlət/tədqiqat qurumları ilə vətəndaş məxfiliyini pozmadan paylaşım aparılır.',
+                std: 'EU AI Act / Data Governance',
+                vec: 'Model Inversion / Membership Inf.',
+                def: 'ε-Differential Privacy + CTGAN'
+            }
+        };
+
+        function selectLifecycleNode(key) {
+            const item = lifecycleNodes[key];
+            if (!item) return;
+
+            ['ingest', 'discovery', 'masking', 'anonymization', 'ops_consumers', 'ml_consumers'].forEach(id => {
+                const rect = document.getElementById(`svg-node-${id}`);
+                if (rect) rect.setAttribute('stroke', id === key ? '#22d3ee' : '#334155');
+            });
+
+            document.getElementById('arch-active-badge').textContent = item.badge;
+            document.getElementById('lifecycle-detail-box').innerHTML = `
+                <div class="lg:col-span-8 space-y-1.5">
+                    <div class="text-xs font-mono font-bold ${item.color}">${item.title}</div>
+                    <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">${item.desc}</p>
+                </div>
+                <div class="lg:col-span-4 p-3 rounded-xl bg-obsidian-900 border border-slate-800 font-mono text-[11px] space-y-1">
+                    <div class="text-slate-400">Standart: <span class="text-white font-bold">${item.std}</span></div>
+                    <div class="text-slate-400">Hücum Vektoru: <span class="text-rose-400 font-bold">${item.vec}</span></div>
+                    <div class="text-slate-400">Müdafiə: <span class="text-emerald-400 font-bold">${item.def}</span></div>
+                </div>
+            `;
+        }
+
+        /* ---------------------------------------------------------------------
+           3. SLAYD 2: IDENTIFIER CLASSIFIER & CANLI CRYPTO TRANSFORMATORU
+        --------------------------------------------------------------------- */
+        const fieldClassification = {
+            fin: {
+                badge: 'DIRECT IDENTIFIER (Birbaşa PII)',
+                badgeClass: 'bg-rose-500/20 text-rose-300 border border-rose-500/40',
+                text: '<b class="text-rose-400">fin_kod (6AB81KL) — Direct Identifier:</b> Tək başına vətəndaşı 100% tanıdır. Analitik cədvəllərdə tam silinməli (<b>Redacted</b>) və ya KMS Salt ilə <b>HMAC-SHA256</b> tokenə çevrilməlidir.'
+            },
+            dob: {
+                badge: 'QUASI-IDENTIFIER (Dolayı PII)',
+                badgeClass: 'bg-amber-500/20 text-amber-300 border border-amber-500/40',
+                text: '<b class="text-amber-400">dogum_tarixi (14.05.1994) — Quasi-Identifier:</b> Poçt indeksi və cinslə birləşdikdə şəxsi ifşa edir. Həlli: <b>Generalization</b> (5 və ya 10 illik yaş intervalı: <code>30–39</code>).'
+            },
+            zip: {
+                badge: 'QUASI-IDENTIFIER (Məkan PII)',
+                badgeClass: 'bg-amber-500/20 text-amber-300 border border-amber-500/40',
+                text: '<b class="text-amber-400">poct_indeksi (AZ1025) — Quasi-Identifier:</b> Dar coğrafi ərazi re-identifikasiya riskini artırır. Həlli: Məhəllə/rayon əvəzinə <b>Şəhər və ya İqtisadi Region</b> səviyyəsinə ümumiləşdirmək.'
+            },
+            ip: {
+                badge: 'QUASI-IDENTIFIER / ONLINE ID',
+                badgeClass: 'bg-amber-500/20 text-amber-300 border border-amber-500/40',
+                text: '<b class="text-amber-400">ip_unvani (185.43.190.12) — Quasi-Identifier:</b> GDPR üzrə fərdi məlumatdır. Həlli: Son oktetin maskalanması (<code>185.43.190.0/24</code>) və ya günlük rotasiya olunan Salted Hash.'
+            },
+            salary: {
+                badge: 'SENSITIVE ATTRIBUTE (Maliyyə)',
+                badgeClass: 'bg-purple-500/20 text-purple-300 border border-purple-500/40',
+                text: '<b class="text-purple-400">emek_haqqi (3,250.00 ₼) — Sensitive Attribute:</b> Hücumçunun öyrənmək istədiyi hədəf dəyərdir. Həlli: <b>l-Diversity / t-Closeness</b> təmin etmək və rəqəmə statistik <b>Laplace Noise</b> əlavə etmək.'
+            },
+            diagnosis: {
+                badge: 'SENSITIVE ATTRIBUTE (PHI - Tibbi)',
+                badgeClass: 'bg-purple-500/20 text-purple-300 border border-purple-500/40',
+                text: '<b class="text-purple-400">tibbi_diaqnoz (Hipertoniya) — Sensitive Attribute:</b> Xüsusi kateqoriyalı həssas məlumatdır. Hər <i>k-anonymity</i> qrupunda ən azı <b>l ≥ 2</b> müxtəlif diaqnoz olmalıdır.'
+            }
+        };
+
+        function classifyField(key) {
+            const info = fieldClassification[key];
+            if (!info) return;
+            const badge = document.getElementById('id-class-badge');
+            badge.textContent = info.badge;
+            badge.className = `px-2.5 py-1 rounded-full font-mono text-[11px] font-semibold ${info.badgeClass}`;
+            document.getElementById('id-class-explanation').innerHTML = info.text;
+        }
+
+        function setCryptoSample(val) {
+            document.getElementById('crypto-live-input').value = val;
+            runCryptoLab();
+        }
+
+        function simplePseudoHash(str) {
+            let h1 = 0xdeadbeef, h2 = 0x41c6ce57;
+            for (let i = 0; i < str.length; i++) {
+                const ch = str.charCodeAt(i);
+                h1 = Math.imul(h1 ^ ch, 2654435761);
+                h2 = Math.imul(h2 ^ ch, 1597334677);
+            }
+            h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+            h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+            return (h2 >>> 0).toString(16).padStart(8, '0') + (h1 >>> 0).toString(16).padStart(8, '0');
+        }
+
+        function fpeTransform(str) {
+            // Format-Preserving Encryption (FF1/FF3 simulyasiyası: rəqəm->rəqəm, hərf->hərf)
+            return str.split('').map((ch, idx) => {
+                if (/[0-9]/.test(ch)) {
+                    return ((parseInt(ch, 10) * 7 + idx + 3) % 10).toString();
+                }
+                if (/[A-Z]/.test(ch)) {
+                    return String.fromCharCode(65 + ((ch.charCodeAt(0) - 65 + idx * 5 + 11) % 26));
+                }
+                if (/[a-z]/.test(ch)) {
+                    return String.fromCharCode(97 + ((ch.charCodeAt(0) - 97 + idx * 5 + 11) % 26));
+                }
+                return ch;
+            }).join('');
+        }
+
+        function runCryptoLab() {
+            const raw = document.getElementById('crypto-live-input').value || '4169738819204412';
+            const masked = raw.length > 6
+                ? `${raw.slice(0, 4)}${'*'.repeat(Math.max(2, raw.length - 8))}${raw.slice(-4)}`
+                : `${raw[0] || '*'}****`;
+            const fpe = fpeTransform(raw);
+            const hash = simplePseudoHash(raw + ':AZ_HSM_SALT_2026');
+            const token = `tok_az_${hash.slice(0, 10)}`;
+
+            document.getElementById('crypto-live-outputs').innerHTML = `
+                <div class="p-2.5 rounded-xl bg-obsidian-950 border border-slate-800 flex items-center justify-between gap-2">
+                    <span class="text-cyan-400 font-bold">1. Partial Masking:</span>
+                    <span class="text-slate-200 truncate">${masked}</span>
+                </div>
+                <div class="p-2.5 rounded-xl bg-obsidian-950 border border-slate-800 flex items-center justify-between gap-2">
+                    <span class="text-amber-400 font-bold">2. FPE (Format-Preserving):</span>
+                    <span class="text-amber-200 truncate">${fpe}</span>
+                </div>
+                <div class="p-2.5 rounded-xl bg-obsidian-950 border border-slate-800 flex items-center justify-between gap-2">
+                    <span class="text-indigo-400 font-bold">3. Vault Tokenization:</span>
+                    <span class="text-indigo-200 truncate">${token}</span>
+                </div>
+                <div class="p-2.5 rounded-xl bg-obsidian-950 border border-slate-800 flex items-center justify-between gap-2">
+                    <span class="text-emerald-400 font-bold">4. Salted SHA-256 (Hex):</span>
+                    <span class="text-emerald-200 truncate">0x${hash}9f4a...</span>
+                </div>
+                <div class="p-2.5 rounded-xl bg-obsidian-950 border border-slate-800 flex items-center justify-between gap-2">
+                    <span class="text-rose-400 font-bold">5. Full Redaction:</span>
+                    <span class="text-slate-500">[REDACTED_PII]</span>
+                </div>
+            `;
+        }
+
+        /* ---------------------------------------------------------------------
+           4. SLAYD 3: BANK & PCI-DSS SİMULYASİYASI
+        --------------------------------------------------------------------- */
+        const bankCustomers = [
+            { id: 'CUS-1041', name: 'Elvin Məmmədov', qaName: 'Kənan Nəsirov', fin: '5XK92LM', pan: '4169 7388 1920 4412', cvv: '842', token: 'tok_az_98f1c2e4', qaPan: '4000 0012 3456 7890', iban: 'AZ21NABZ00000000137010001944', balance: '14,850.00 ₼' },
+            { id: 'CUS-1042', name: 'Aysel Əliyeva', qaName: 'Nərmin Qasımova', fin: '7TR41PQ', pan: '5294 1102 8834 9015', cvv: '319', token: 'tok_az_3b71e09a', qaPan: '5100 0098 7654 3210', iban: 'AZ88IBAZ40060019449210482012', balance: '4,210.50 ₼' },
+            { id: 'CUS-1043', name: 'Rəşad Hüseynov', qaName: 'Orxan Vəliyev', fin: '3MN88ZV', pan: '4169 7388 5541 0098', cvv: '605', token: 'tok_az_7d20b51f', qaPan: '4000 0023 4567 8901', iban: 'AZ45PAHA00000000281940008811', balance: '52,400.00 ₼' },
+            { id: 'CUS-1044', name: 'Günel Kərimova', qaName: 'Ləman Rzayeva', fin: '9PL14WD', pan: '4098 6210 3391 6723', cvv: '914', token: 'tok_az_1e49c88b', qaPan: '4000 0034 5678 9012', iban: 'AZ19UBAZ00000000912040003377', balance: '1,930.75 ₼' },
+            { id: 'CUS-1045', name: 'Tural Babayev', qaName: 'Emin Səfərov', fin: '2QW65RT', pan: '5412 8890 1204 3381', cvv: '478', token: 'tok_az_6a15d34c', qaPan: '5100 0087 6543 2109', iban: 'AZ62AIIB00000000441020005590', balance: '8,790.20 ₼' }
+        ];
+
+        const bankSqlTemplates = {
+            admin: {
+                title: 'Super Admin Policy (Full Access)',
+                badge: 'Birbaşa Cədvəl Girişi (Admin)',
+                badgeClass: 'bg-rose-500/15 text-rose-300 border border-rose-500/30',
+                sql: `-- Super Admin birbaşa əsas cədvələ müraciət edir
+-- pgAudit bütün sorğuları SIEM-ə göndərir
+SET ROLE core_super_admin;
+
+SELECT customer_id, full_name, fin_code, 
+       card_pan, cvv, iban, balance
+FROM core_banking.accounts;`
+            },
+            support: {
+                title: 'Dynamic Data Masking (VIEW)',
+                badge: 'v_accounts_support (Dinamik Maskalı)',
+                badgeClass: 'bg-cyan-500/15 text-cyan-300 border border-cyan-500/30',
+                sql: `CREATE OR REPLACE VIEW core_banking.v_accounts_support AS
+SELECT 
+    customer_id,
+    LEFT(full_name, 1) || '*** ' || SPLIT_PART(full_name, ' ', 2) AS full_name,
+    LEFT(fin_code, 2) || '*****' AS fin_code,
+    LEFT(card_pan, 4) || ' **** **** ' || RIGHT(card_pan, 4) AS card_pan,
+    '***' AS cvv,
+    LEFT(iban, 8) || '****************' || RIGHT(iban, 4) AS iban,
+    '***,** ₼' AS balance
+FROM core_banking.accounts;
+GRANT SELECT ON core_banking.v_accounts_support TO role_call_center;`
+            },
+            gateway: {
+                title: 'PCI-DSS Token Vault & FPE',
+                badge: 'v_payment_gateway (Token + SHA256)',
+                badgeClass: 'bg-amber-500/15 text-amber-300 border border-amber-500/30',
+                sql: `-- PCI-DSS Tələb 3.4: Kart PAN Token Vault ilə əvəzlənir, CVV saxlanılmır!
+CREATE OR REPLACE VIEW core_banking.v_payment_gateway AS
+SELECT 
+    customer_id,
+    'REDACTED' AS full_name,
+    ENCODE(digest(fin_code || current_setting('app.hsm_salt'), 'sha256'), 'hex') AS fin_hash,
+    vault.tokenize_pan(card_pan) AS card_token,
+    NULL AS cvv, -- PCI-DSS üzrə avtorizasiyadan sonra CVV qadağandır
+    iban,
+    balance
+FROM core_banking.accounts;`
+            },
+            qa: {
+                title: 'Static Data Masking (ETL QA Staging)',
+                badge: 'qa_staging.accounts (Statik Maskalı)',
+                badgeClass: 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/30',
+                sql: `-- Production Backup -> Staging mühitində deterministik əvəzləmə
+UPDATE qa_staging.accounts SET
+    full_name = faker.az_full_name(customer_id),
+    fin_code  = UPPER(SUBSTRING(MD5(fin_code), 1, 7)),
+    card_pan  = luhn_generate_test_card(LEFT(card_pan, 4)),
+    cvv       = '000',
+    iban      = 'AZ00TEST0000000000000000' || RIGHT(iban, 4),
+    balance   = ROUND((balance * (0.85 + RANDOM() * 0.3))::numeric, 2);`
+            }
+        };
+
+        let currentBankRole = 'admin';
+
+        function setBankRole(role) {
+            currentBankRole = role;
+            const styles = {
+                admin: 'border-2 border-rose-500/70 bg-rose-500/10',
+                support: 'border-2 border-cyan-500/70 bg-cyan-500/10',
+                gateway: 'border-2 border-amber-500/70 bg-amber-500/10',
+                qa: 'border-2 border-emerald-500/70 bg-emerald-500/10'
+            };
+
+            ['admin', 'support', 'gateway', 'qa'].forEach(r => {
+                const btn = document.getElementById(`bank-role-${r}`);
+                btn.className = `bank-role-btn p-4 rounded-2xl text-left transition cursor-pointer ${
+                    r === role ? styles[r] : 'border border-slate-800 bg-obsidian-900 hover:border-slate-700'
+                }`;
+            });
+
+            renderBankTable();
+            const tpl = bankSqlTemplates[role];
+            document.getElementById('bank-sql-title').textContent = tpl.title;
+            document.getElementById('bank-sql-code').textContent = tpl.sql;
+            const viewBadge = document.getElementById('bank-view-badge');
+            viewBadge.textContent = tpl.badge;
+            viewBadge.className = `px-2.5 py-0.5 rounded-md font-mono text-[11px] ${tpl.badgeClass}`;
+
+            appendAuditLog(`ROL KEÇİDİ -> [${role.toUpperCase()}] siyasəti aktivləşdirildi.`, role === 'admin' ? 'warn' : 'ok');
+        }
+
+        function renderBankTable() {
+            const tbody = document.getElementById('bank-table-body');
+            tbody.innerHTML = bankCustomers.map(c => {
+                if (currentBankRole === 'admin') {
+                    return `
+                        <tr class="hover:bg-slate-800/40 text-slate-200">
+                            <td class="p-3 text-cyan-400 font-bold">${c.id}</td>
+                            <td class="p-3 font-sans font-medium text-white">${c.name}</td>
+                            <td class="p-3 text-rose-300">${c.fin}</td>
+                            <td class="p-3 text-rose-300">${c.pan}</td>
+                            <td class="p-3 text-rose-400 font-bold">${c.cvv}</td>
+                            <td class="p-3 text-slate-300">${c.iban}</td>
+                            <td class="p-3 text-emerald-300 font-bold">${c.balance}</td>
+                        </tr>`;
+                } else if (currentBankRole === 'support') {
+                    const parts = c.name.split(' ');
+                    const maskedName = `${parts[0][0]}*** ${parts[1]}`;
+                    const maskedFin = `${c.fin.slice(0, 2)}*****`;
+                    const maskedPan = `${c.pan.slice(0, 4)} **** **** ${c.pan.slice(-4)}`;
+                    const maskedIban = `${c.iban.slice(0, 8)}****************${c.iban.slice(-4)}`;
+                    return `
+                        <tr class="hover:bg-slate-800/40 text-slate-300">
+                            <td class="p-3 text-cyan-400 font-bold">${c.id}</td>
+                            <td class="p-3 font-sans">${maskedName}</td>
+                            <td class="p-3 text-cyan-300">${maskedFin}</td>
+                            <td class="p-3 text-cyan-300">${maskedPan}</td>
+                            <td class="p-3 text-slate-500">***</td>
+                            <td class="p-3 text-cyan-300">${maskedIban}</td>
+                            <td class="p-3 text-slate-500">***,** ₼</td>
+                        </tr>`;
+                } else if (currentBankRole === 'gateway') {
+                    return `
+                        <tr class="hover:bg-slate-800/40 text-slate-300">
+                            <td class="p-3 text-cyan-400 font-bold">${c.id}</td>
+                            <td class="p-3 text-slate-500">[REDACTED]</td>
+                            <td class="p-3 text-amber-300">sha256:${c.id.slice(-3)}9f...e41c</td>
+                            <td class="p-3"><span class="px-2 py-0.5 rounded bg-amber-500/15 text-amber-300 border border-amber-500/30">${c.token}</span></td>
+                            <td class="p-3 text-slate-500">NULL</td>
+                            <td class="p-3 text-slate-300">${c.iban}</td>
+                            <td class="p-3 text-emerald-300">${c.balance}</td>
+                        </tr>`;
+                } else {
+                    const qaBalance = (parseFloat(c.balance.replace(/,/g, '')) * 0.91).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' ₼';
+                    return `
+                        <tr class="hover:bg-slate-800/40 text-slate-300">
+                            <td class="p-3 text-cyan-400 font-bold">${c.id}</td>
+                            <td class="p-3 font-sans text-emerald-300">${c.qaName} <span class="text-[10px] text-slate-500">(QA)</span></td>
+                            <td class="p-3 text-emerald-300">QA${c.id.slice(-3)}9X</td>
+                            <td class="p-3 text-emerald-300">${c.qaPan}</td>
+                            <td class="p-3 text-slate-500">000</td>
+                            <td class="p-3 text-emerald-300">AZ00TEST0000000000000000${c.iban.slice(-4)}</td>
+                            <td class="p-3">${qaBalance}</td>
+                        </tr>`;
+                }
+            }).join('');
+        }
+
+        function appendAuditLog(msg, level = 'ok') {
+            const terminal = document.getElementById('bank-audit-terminal');
+            const now = new Date().toTimeString().split(' ')[0];
+            const color = level === 'warn' ? 'text-rose-400' : 'text-emerald-400';
+            const entry = document.createElement('div');
+            entry.className = 'border-b border-slate-800/70 pb-1.5';
+            entry.innerHTML = `<span class="text-slate-500">[${now}]</span> <span class="${color}">${msg}</span>`;
+            terminal.prepend(entry);
+        }
+
+        function simulateSingleCustomerLookup() {
+            const cust = bankCustomers[Math.floor(Math.random() * bankCustomers.length)];
+            if (currentBankRole === 'admin') {
+                appendAuditLog(`ALERT: SuperAdmin tərəfindən ${cust.id} (${cust.name}) üzrə UNMASKED oxuma icra edildi!`, 'warn');
+                showToast('SIEM Alert: Yüksək imtiyazlı oxuma qeydə alındı!', 'danger');
+            } else {
+                appendAuditLog(`OK: [${currentBankRole.toUpperCase()}] rolunda ${cust.id} oxundu — PII/PCI sahələri qorundu.`, 'ok');
+                showToast('Sorğu maskalanmış görünüş üzərindən icra edildi.', 'success');
+            }
+        }
+
+        function simulateUnauthorizedQuery() {
+            appendAuditLog(`BLOCKED [SQLSTATE 42501]: '${currentBankRole}' rolu birbaşa 'core_banking.accounts' cədvəlinə SELECT * cəhdi etdi — RƏDD EDİLDİ!`, 'warn');
+            showToast('Təhlükəsizlik Bloklaması: Birbaşa cədvələ giriş qadağandır!', 'danger');
+        }
+
+        function clearAuditLogs() {
+            document.getElementById('bank-audit-terminal').innerHTML = '';
+            appendAuditLog('SIEM Audit terminalı sıfırlandı.', 'ok');
+        }
+
+        function copyBankSQL() {
+            const text = document.getElementById('bank-sql-code').textContent;
+            const ta = document.createElement('textarea');
+            ta.value = text;
+            document.body.appendChild(ta);
+            ta.select();
+            document.execCommand('copy');
+            document.body.removeChild(ta);
+            showToast('PostgreSQL sorğusu buferə kopyalandı!', 'success');
+        }
+
+        /* ---------------------------------------------------------------------
+           5. SLAYD 4: SƏHİYYƏ & LINKAGE ATTACK LAB
+        --------------------------------------------------------------------- */
+        const healthDataset = [
+            { id: 'PAT-01', name: 'Fərid Quliyev', fin: '4KL91AB', age: 64, district: 'Şəki', region: 'Bölgələr', gender: 'Kişi', diagnosis: 'Şəkərli Diabet', cost: 1850 },
+            { id: 'PAT-02', name: 'Səbinə Cəfərova', fin: '8MN23CD', age: 53, district: 'Lənkəran', region: 'Bölgələr', gender: 'Qadın', diagnosis: 'Hipertoniya', cost: 1240 },
+            { id: 'PAT-03', name: 'Murad Ağayev', fin: '1PQ45EF', age: 21, district: 'Quba', region: 'Bölgələr', gender: 'Kişi', diagnosis: 'Bronxial Astma', cost: 920 },
+            { id: 'PAT-04', name: 'Nigar Rəhimova', fin: '6RS67GH', age: 32, district: 'Yasamal', region: 'Bakı Şəhəri', gender: 'Qadın', diagnosis: 'Qastrit', cost: 680 },
+            { id: 'PAT-05', name: 'Leyla Əhmədova', fin: '3TU89IJ', age: 34, district: 'Nəsimi', region: 'Bakı Şəhəri', gender: 'Qadın', diagnosis: 'Miqren', cost: 740 },
+            { id: 'PAT-06', name: 'Aynur Həsənova', fin: '9VW12KL', age: 31, district: 'Xətai', region: 'Bakı Şəhəri', gender: 'Qadın', diagnosis: 'Anemiya', cost: 810 },
+            { id: 'PAT-07', name: 'Kamran Vəliyev', fin: '2XY34MN', age: 42, district: 'Nərimanov', region: 'Bakı Şəhəri', gender: 'Kişi', diagnosis: 'Ürək İşemiyası', cost: 2650 },
+            { id: 'PAT-08', name: 'Rauf İsmayılov', fin: '7ZA56OP', age: 44, district: 'Binəqədi', region: 'Bakı Şəhəri', gender: 'Kişi', diagnosis: 'Hipertoniya', cost: 1420 },
+            { id: 'PAT-09', name: 'Samir Orucov', fin: '5BC78QR', age: 41, district: 'Sabunçu', region: 'Bakı Şəhəri', gender: 'Kişi', diagnosis: 'Şəkərli Diabet', cost: 1980 },
+            { id: 'PAT-10', name: 'Zəhra Məlikova', fin: '4DE90ST', age: 27, district: 'Səbail', region: 'Bakı Şəhəri', gender: 'Qadın', diagnosis: 'Allergik Rinit', cost: 540 },
+            { id: 'PAT-11', name: 'Ülviyyə Qədirova', fin: '8FG11UV', age: 29, district: 'Nizami', region: 'Bakı Şəhəri', gender: 'Qadın', diagnosis: 'Tiroidit', cost: 1120 },
+            { id: 'PAT-12', name: 'Cəmilə Nuriyeva', fin: '1HI22WX', age: 26, district: 'Suraxanı', region: 'Bakı Şəhəri', gender: 'Qadın', diagnosis: 'Qastrit', cost: 630 },
+            { id: 'PAT-13', name: 'Vüsal Ələkbərov', fin: '6JK33YZ', age: 56, district: 'Gəncə', region: 'Bölgələr', gender: 'Kişi', diagnosis: 'Artrit', cost: 1590 },
+            { id: 'PAT-14', name: 'Tərlan Sadıqov', fin: '3LM44AB', age: 58, district: 'Sumqayıt', region: 'Bölgələr', gender: 'Kişi', diagnosis: 'Ürək İşemiyası', cost: 3570 }
+        ];
+
+        const deterministicNoiseSeeds = [0.65, -0.82, 0.41, -0.53, 0.91, -0.37, 0.74, -0.68, 0.29, -0.88, 0.52, -0.44, 0.79, -0.61];
+        let linkageAttackActive = false;
+
+        function setHealthPreset(preset) {
+            linkageAttackActive = false;
+            if (preset === 'raw') {
+                document.getElementById('h-direct-mode').value = 'show';
+                document.getElementById('h-age-mode').value = 'exact';
+                document.getElementById('h-loc-mode').value = 'district';
+                document.getElementById('h-k-slider').value = 1;
+                document.getElementById('h-suppress').checked = false;
+                document.getElementById('h-noise-slider').value = 0;
+                document.getElementById('h-ldiv-enforce').checked = false;
+            } else if (preset === 'naive') {
+                document.getElementById('h-direct-mode').value = 'redact';
+                document.getElementById('h-age-mode').value = 'exact';
+                document.getElementById('h-loc-mode').value = 'district';
+                document.getElementById('h-k-slider').value = 1;
+                document.getElementById('h-suppress').checked = false;
+                document.getElementById('h-noise-slider').value = 0;
+                document.getElementById('h-ldiv-enforce').checked = false;
+                showToast('Diqqət: Ad silinsə də Quasi-Identifier-lər hələ də unikaldır!', 'danger');
+            } else if (preset === 'protected') {
+                document.getElementById('h-direct-mode').value = 'redact';
+                document.getElementById('h-age-mode').value = '10yr';
+                document.getElementById('h-loc-mode').value = 'region';
+                document.getElementById('h-k-slider').value = 3;
+                document.getElementById('h-suppress').checked = true;
+                document.getElementById('h-noise-slider').value = 10;
+                document.getElementById('h-ldiv-enforce').checked = true;
+                showToast('Tam Anonimləşdirmə (k=3, l≥2, Noise ±10%) tətbiq edildi!', 'success');
+            }
+            updateHealthLab();
+        }
+
+        function generalizeAge(age, mode) {
+            if (mode === 'exact') return `${age}`;
+            if (mode === '5yr') {
+                const low = Math.floor(age / 5) * 5;
+                return `${low}–${low + 4}`;
+            }
+            const low = Math.floor(age / 10) * 10;
+            return `${low}–${low + 9}`;
+        }
+
+        function generalizeLoc(row, mode) {
+            if (mode === 'district') return row.district;
+            if (mode === 'region') return row.region;
+            return 'Azərbaycan';
+        }
+
+        function updateHealthLab() {
+            const directMode = document.getElementById('h-direct-mode').value;
+            const ageMode = document.getElementById('h-age-mode').value;
+            const locMode = document.getElementById('h-loc-mode').value;
+            const kThreshold = parseInt(document.getElementById('h-k-slider').value, 10);
+            const suppressEnabled = document.getElementById('h-suppress').checked;
+            const noisePct = parseInt(document.getElementById('h-noise-slider').value, 10);
+            const lDivEnforce = document.getElementById('h-ldiv-enforce').checked;
+
+            document.getElementById('h-k-badge').textContent = `k = ${kThreshold}`;
+            document.getElementById('h-noise-badge').textContent = `±${noisePct}%`;
+
+            const transformed = healthDataset.map((row, idx) => {
+                let dispIdentity = `${row.name} (${row.fin})`;
+                if (directMode === 'hash') dispIdentity = `usr_${row.fin.toLowerCase()}9a`;
+                else if (directMode === 'redact') dispIdentity = '[REDACTED]';
+
+                const genAge = generalizeAge(row.age, ageMode);
+                const genLoc = generalizeLoc(row, locMode);
+                const qiKey = `${genAge}|${genLoc}|${row.gender}`;
+
+                const noiseFactor = 1 + (deterministicNoiseSeeds[idx] * (noisePct / 100));
+                const noisyCost = Math.round(row.cost * noiseFactor);
+
+                return { ...row, dispIdentity, genAge, genLoc, qiKey, noisyCost };
+            });
+
+            const eqGroups = {};
+            transformed.forEach(item => {
+                if (!eqGroups[item.qiKey]) eqGroups[item.qiKey] = { rows: [], diagnoses: new Set() };
+                eqGroups[item.qiKey].rows.push(item);
+                eqGroups[item.qiKey].diagnoses.add(item.diagnosis);
+            });
+
+            let visibleRows = [];
+            let suppressedCount = 0;
+            let exposedCount = 0;
+            let minKFound = Infinity;
+            let minLFound = Infinity;
+
+            transformed.forEach(item => {
+                const grp = eqGroups[item.qiKey];
+                const kSize = grp.rows.length;
+                const lSize = grp.diagnoses.size;
+
+                const violatesK = kSize < kThreshold;
+                const violatesL = lDivEnforce && lSize < 2;
+
+                if (suppressEnabled && (violatesK || violatesL)) {
+                    suppressedCount++;
+                    return;
+                }
+
+                visibleRows.push({ ...item, kSize, lSize });
+                if (kSize < minKFound) minKFound = kSize;
+                if (lSize < minLFound) minLFound = lSize;
+
+                if (directMode === 'show' || kSize === 1 || kSize < kThreshold || (lDivEnforce && lSize < 2)) {
+                    exposedCount++;
+                }
+            });
+
+            if (visibleRows.length === 0) { minKFound = 0; minLFound = 0; }
+
+            const tbody = document.getElementById('health-table-body');
+            if (visibleRows.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="7" class="p-6 text-center text-amber-300 font-mono">Bütün sətirlər k=${kThreshold} şərtini ödəmədiyi üçün Suppression tərəfindən gizlədildi. Generalization səviyyəsini artırın!</td></tr>`;
+            } else {
+                tbody.innerHTML = visibleRows.map(r => {
+                    const isRisky = directMode === 'show' || r.kSize === 1 || r.kSize < kThreshold || (lDivEnforce && r.lSize < 2);
+                    const isCompromisedByAttack = linkageAttackActive && isRisky;
+                    const rowBg = isCompromisedByAttack
+                        ? 'bg-rose-500/20 text-rose-100'
+                        : isRisky
+                            ? 'bg-rose-500/5 hover:bg-rose-500/10 text-slate-200'
+                            : 'hover:bg-slate-800/40 text-slate-200';
+
+                    const badgeColor = isRisky
+                        ? 'bg-rose-500/20 text-rose-300 border-rose-500/40'
+                        : 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40';
+
+                    return `
+                        <tr class="${rowBg} transition">
+                            <td class="p-2.5 font-mono ${directMode === 'show' ? 'text-rose-300 font-semibold' : 'text-slate-400'}">${r.dispIdentity}</td>
+                            <td class="p-2.5 font-mono text-amber-300">${r.genAge}</td>
+                            <td class="p-2.5 text-amber-300">${r.genLoc}</td>
+                            <td class="p-2.5 text-amber-300">${r.gender}</td>
+                            <td class="p-2.5 font-medium text-white">${r.diagnosis}</td>
+                            <td class="p-2.5 font-mono text-cyan-300">${r.noisyCost.toLocaleString()} ₼</td>
+                            <td class="p-2.5 text-right font-mono">
+                                <span class="px-2 py-0.5 rounded border text-[10px] font-bold ${badgeColor}">
+                                    k=${r.kSize} | l=${r.lSize}
+                                </span>
+                            </td>
+                        </tr>`;
+                }).join('');
+            }
+
+            const riskPct = visibleRows.length === 0 ? 0 : ((exposedCount / visibleRows.length) * 100);
+            const kpiRiskEl = document.getElementById('h-kpi-risk');
+            kpiRiskEl.textContent = `${riskPct.toFixed(1)}%`;
+            kpiRiskEl.className = `text-2xl font-mono font-bold ${riskPct === 0 ? 'text-emerald-400' : riskPct < 35 ? 'text-amber-400' : 'text-rose-400'}`;
+            document.getElementById('h-kpi-unique').textContent = `${exposedCount}/${visibleRows.length} ifşa riski`;
+
+            const kStatusEl = document.getElementById('h-kpi-kstatus');
+            if (visibleRows.length > 0 && minKFound >= kThreshold && kThreshold >= 2) {
+                kStatusEl.textContent = `Təmin Edilib (min k=${minKFound})`;
+                kStatusEl.className = 'text-base sm:text-lg font-bold text-emerald-400';
+            } else {
+                kStatusEl.textContent = `Zəif (min k=${minKFound})`;
+                kStatusEl.className = 'text-base sm:text-lg font-bold text-rose-400';
+            }
+            document.getElementById('h-kpi-rows').textContent = `${visibleRows.length}/14 sətir (${suppressedCount} gizli)`;
+
+            const lStatusEl = document.getElementById('h-kpi-lstatus');
+            if (visibleRows.length > 0 && minLFound >= 2) {
+                lStatusEl.textContent = `Təhlükəsiz (min l=${minLFound})`;
+                lStatusEl.className = 'text-base sm:text-lg font-bold text-emerald-400';
+            } else {
+                lStatusEl.textContent = `Homogeneity Riski (l=${minLFound})`;
+                lStatusEl.className = 'text-base sm:text-lg font-bold text-amber-400';
+            }
+            document.getElementById('h-kpi-lcount').textContent = minLFound >= 2 ? 'Müxtəlif diaqnozlar' : 'Eyni diaqnoz riski';
+
+            const origAvg = healthDataset.reduce((acc, r) => acc + r.cost, 0) / healthDataset.length;
+            const anonAvg = visibleRows.length === 0 ? 0 : visibleRows.reduce((acc, r) => acc + r.noisyCost, 0) / visibleRows.length;
+            const accuracy = visibleRows.length === 0 ? 0 : Math.max(0, 100 - (Math.abs(origAvg - anonAvg) / origAvg) * 100);
+
+            document.getElementById('h-kpi-utility').textContent = `${accuracy.toFixed(1)}%`;
+            document.getElementById('h-kpi-avgcost').textContent = `Orta: ${Math.round(anonAvg).toLocaleString()} ₼`;
+            document.getElementById('svg-utility-badge').textContent = `${accuracy.toFixed(1)}% Dəqiq`;
+
+            renderHealthUtilityChart(visibleRows);
+            if (linkageAttackActive) renderLinkageReport(visibleRows, directMode, kThreshold, lDivEnforce);
+        }
+
+        function runHealthLinkageAttack() {
+            linkageAttackActive = true;
+            updateHealthLab();
+            showToast('Linkage Attack simulyasiyası icra edildi!', 'info');
+        }
+
+        function renderLinkageReport(visibleRows, directMode, kThreshold, lDivEnforce) {
+            const box = document.getElementById('health-linkage-result');
+            const compromised = visibleRows.filter(r => directMode === 'show' || r.kSize === 1 || r.kSize < kThreshold || (lDivEnforce && r.lSize < 2));
+
+            if (compromised.length === 0) {
+                box.innerHTML = `
+                    <div class="flex items-center justify-between font-mono text-emerald-400 font-bold">
+                        <span>HÜCUM UĞURSUZ OLDU (0% İFŞA)</span>
+                        <span>k ≥ ${kThreshold} QORUMASI</span>
+                    </div>
+                    <p class="text-slate-300 mt-1">
+                        Hücumçu açıq seçici reyestri ilə cədvəli birləşdirdikdə hər bir pasiyent ən azı <b>${kThreshold} nəfərlik</b> eyni qrupa düşdüyü üçün konkret şəxsin tibbi diaqnozu dəqiq müəyyən edilə bilmədi!
+                    </p>`;
+            } else {
+                const examples = compromised.slice(0, 3).map(c =>
+                    `<div class="text-rose-300 font-mono text-[10px]">• ${c.name} (${c.age}, ${c.district}) → <b>${c.diagnosis}</b> (${c.cost} ₼)</div>`
+                ).join('');
+                box.innerHTML = `
+                    <div class="flex items-center justify-between font-mono text-rose-400 font-bold">
+                        <span>HÜCUM UĞURLU OLDU: ${compromised.length} NƏFƏR İFŞA EDİLDİ!</span>
+                        <span>${((compromised.length / Math.max(1, visibleRows.length)) * 100).toFixed(0)}% SIZMA</span>
+                    </div>
+                    <p class="text-slate-300 mt-1">
+                        Açıq reyestrdəki <code class="text-amber-300">Yaş + Rayon + Cins</code> kombinasiyası ilə bərpa edilən həssas tibbi qeydlər:
+                    </p>
+                    <div class="mt-1.5 space-y-1 bg-rose-950/30 p-2 rounded-lg border border-rose-500/30">${examples}</div>`;
+            }
+        }
+
+        function renderHealthUtilityChart(visibleRows) {
+            const container = document.getElementById('health-utility-chart');
+            const groups = ['Bakı Şəhəri', 'Bölgələr'];
+            const maxVal = 2500;
+
+            container.innerHTML = groups.map(reg => {
+                const origRows = healthDataset.filter(r => r.region === reg);
+                const origMean = origRows.reduce((s, r) => s + r.cost, 0) / origRows.length;
+
+                const anonRows = visibleRows.filter(r => r.region === reg);
+                const anonMean = anonRows.length > 0 ? anonRows.reduce((s, r) => s + r.noisyCost, 0) / anonRows.length : 0;
+
+                const origWidth = Math.min(100, (origMean / maxVal) * 100);
+                const anonWidth = Math.min(100, (anonMean / maxVal) * 100);
+
+                return `
+                    <div class="space-y-1.5 mb-3">
+                        <div class="flex justify-between text-[11px] font-medium">
+                            <span class="text-white">${reg}</span>
+                            <span class="font-mono text-slate-400">Orijinal: <b class="text-cyan-400">${Math.round(origMean)} ₼</b> | Anonim: <b class="text-emerald-400">${Math.round(anonMean)} ₼</b></span>
+                        </div>
+                        <div class="space-y-1">
+                            <div class="w-full h-2 bg-obsidian-950 rounded-full overflow-hidden">
+                                <div class="h-full bg-cyan-400 rounded-full transition-all duration-300" style="width: ${origWidth}%"></div>
+                            </div>
+                            <div class="w-full h-2 bg-obsidian-950 rounded-full overflow-hidden">
+                                <div class="h-full bg-emerald-400 rounded-full transition-all duration-300" style="width: ${anonWidth}%"></div>
+                            </div>
+                        </div>
+                    </div>`;
+            }).join('');
+        }
+
+        /* ---------------------------------------------------------------------
+           6. SLAYD 5: DIFFERENTIAL PRIVACY (ε) & SYNTHETIC DATA CHART
+        --------------------------------------------------------------------- */
+        function sampleLaplace(scale) {
+            const u = Math.random() - 0.5;
+            return -scale * Math.sign(u) * Math.log(1 - 2 * Math.abs(u));
+        }
+
+        function runDPSimulation() {
+            const eps = parseFloat(document.getElementById('dp-eps-slider').value);
+            document.getElementById('dp-eps-badge').textContent = `ε = ${eps.toFixed(1)}`;
+
+            const trueAvg = 2840.00;
+            const noiseAvg = sampleLaplace(45.0 / eps);
+            const noisyAvg = trueAvg + noiseAvg;
+            const sign = noiseAvg >= 0 ? '+' : '';
+
+            const trueCount = 42;
+            const noiseCount = Math.round(sampleLaplace(1.5 / eps));
+            const noisyCount = Math.max(0, trueCount + noiseCount);
+
+            document.getElementById('dp-val-output').textContent = `${noisyAvg.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ₼`;
+            document.getElementById('dp-delta-output').textContent = `Laplace səs: ${sign}${noiseAvg.toFixed(2)} ₼`;
+            document.getElementById('dp-count-output').textContent = `${noisyCount} nəfər`;
+
+            const levelEl = document.getElementById('dp-level-output');
+            if (eps <= 0.6) {
+                levelEl.textContent = 'Maksimum Məxfilik (Güclü Səs)';
+                levelEl.className = 'text-[10px] font-bold text-cyan-400 mt-0.5';
+            } else if (eps <= 2.0) {
+                levelEl.textContent = 'Balanslı Qoruma (Tövsiyə)';
+                levelEl.className = 'text-[10px] font-bold text-emerald-400 mt-0.5';
+            } else {
+                levelEl.textContent = 'Yüksək Dəqiqlik (Aşağı Səs)';
+                levelEl.className = 'text-[10px] font-bold text-amber-400 mt-0.5';
+            }
+        }
+
+        function regenerateSyntheticBars() {
+            const buckets = ['18–25', '26–35', '36–45', '46–55', '56+'];
+            const realPcts = [18, 34, 26, 14, 8];
+            const synthPcts = realPcts.map(v => Math.max(4, Math.min(42, v + Math.round((Math.random() - 0.5) * 4))));
+
+            const barsHtml = buckets.map((b, i) => `
+                <div class="flex-1 flex flex-col items-center gap-1.5">
+                    <div class="w-full h-32 flex items-end justify-center gap-1.5 px-1">
+                        <div class="w-3.5 bg-cyan-400 rounded-t transition-all duration-300" style="height: ${realPcts[i] * 2.6}%" title="Real: ${realPcts[i]}%"></div>
+                        <div class="w-3.5 bg-emerald-400 rounded-t transition-all duration-300" style="height: ${synthPcts[i] * 2.6}%" title="Sintetik: ${synthPcts[i]}%"></div>
+                    </div>
+                    <div class="text-[10px] font-mono text-slate-400">${b}</div>
+                    <div class="text-[9px] font-mono text-slate-500">${realPcts[i]}% / ${synthPcts[i]}%</div>
+                </div>
+            `).join('');
+
+            document.getElementById('synthetic-chart-container').innerHTML = `
+                <div class="flex items-center justify-end gap-4 text-[10px] font-mono mb-2">
+                    <span class="flex items-center gap-1 text-cyan-300"><span class="w-2.5 h-2.5 rounded-sm bg-cyan-400 inline-block"></span> Real Data</span>
+                    <span class="flex items-center gap-1 text-emerald-300"><span class="w-2.5 h-2.5 rounded-sm bg-emerald-400 inline-block"></span> Sintetik (CTGAN)</span>
+                </div>
+                <div class="flex items-end justify-between gap-2 pt-2 border-b border-slate-800 pb-2">${barsHtml}</div>
+            `;
+        }
+
+        /* ---------------------------------------------------------------------
+           7. SLAYD 6: CHECKLIST SCORE & İLKİN YÜKLƏMƏ
+        --------------------------------------------------------------------- */
+        function updateChecklistScore() {
+            const checks = document.querySelectorAll('.prod-chk');
+            let count = 0;
+            checks.forEach(c => { if (c.checked) count++; });
+            const pct = (count / checks.length) * 100;
+            document.getElementById('checklist-progress-bar').style.width = `${pct}%`;
+            const badge = document.getElementById('checklist-score-badge');
+            badge.textContent = `${count} / ${checks.length} Hazır`;
+            badge.className = count === checks.length
+                ? 'px-3 py-1 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 font-mono text-xs font-bold'
+                : 'px-3 py-1 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30 font-mono text-xs font-bold';
+        }
+
+        window.addEventListener('DOMContentLoaded', () => {
+            goToSlide(0);
+            runCryptoLab();
+            setBankRole('admin');
+            clearAuditLogs();
+            appendAuditLog('privacy-lab.az SIEM mühərriki işə salındı: Core Banking qaydaları aktivdir.', 'ok');
+            updateHealthLab();
+            runDPSimulation();
+            regenerateSyntheticBars();
+        });
+    </script>
+</body>
+</html>
